@@ -1,0 +1,638 @@
+[
+ {
+  "name": "Adelin",
+  "slug": "adelin",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Akito",
+  "slug": "akito",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Akrapovic",
+  "slug": "akrapovic",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Alpinestars",
+  "slug": "alpinestars",
+  "logo": "/brands/alpinestars.svg",
+  "sortOrder": 11
+ },
+ {
+  "name": "Amaron",
+  "slug": "amaron",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Apollo",
+  "slug": "apollo",
+  "logo": "/brands/apollo.svg",
+  "sortOrder": 13
+ },
+ {
+  "name": "ATS",
+  "slug": "ats",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Augi",
+  "slug": "augi",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "AXXIS",
+  "slug": "axxis",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Bajaj",
+  "slug": "bajaj",
+  "logo": "/brands/bajaj.svg",
+  "sortOrder": 2
+ },
+ {
+  "name": "Benzol",
+  "slug": "benzol",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "BILMOLA",
+  "slug": "bilmola",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Blue Blood",
+  "slug": "blue-blood",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "BlueChem",
+  "slug": "bluechem",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "BMC",
+  "slug": "bmc",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Brembo",
+  "slug": "brembo",
+  "logo": "/brands/brembo.svg",
+  "sortOrder": 14
+ },
+ {
+  "name": "BRT - Bintang Racing Team",
+  "slug": "brt-bintang-racing-team",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "BSDDP",
+  "slug": "bsddp",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Camelion",
+  "slug": "camelion",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Castrol",
+  "slug": "castrol",
+  "logo": "/brands/castrol.svg",
+  "sortOrder": 15
+ },
+ {
+  "name": "Cat's Eye",
+  "slug": "cat-s-eye",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "CEAT",
+  "slug": "ceat",
+  "logo": "/brands/ceat.svg",
+  "sortOrder": 16
+ },
+ {
+  "name": "CFMOTO",
+  "slug": "cfmoto",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Chief",
+  "slug": "chief",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Dayco",
+  "slug": "dayco",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Denso",
+  "slug": "denso",
+  "logo": "/brands/denso.svg",
+  "sortOrder": 17
+ },
+ {
+  "name": "DID",
+  "slug": "did",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Domino",
+  "slug": "domino",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "DTR",
+  "slug": "dtr",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Eneos",
+  "slug": "eneos",
+  "logo": "/brands/eneos.svg",
+  "sortOrder": 18
+ },
+ {
+  "name": "Faito",
+  "slug": "faito",
+  "logo": "/brands/faito.png",
+  "sortOrder": 19
+ },
+ {
+  "name": "Ferrox",
+  "slug": "ferrox",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Flamingo",
+  "slug": "flamingo",
+  "logo": "/brands/flamingo.png",
+  "sortOrder": 20
+ },
+ {
+  "name": "FNM",
+  "slug": "fnm",
+  "logo": "/brands/fnm.png",
+  "sortOrder": 21
+ },
+ {
+  "name": "Fog King",
+  "slug": "fog-king",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Freedconn",
+  "slug": "freedconn",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "GearX",
+  "slug": "gearx",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Gladiator",
+  "slug": "gladiator",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "GPX",
+  "slug": "gpx",
+  "logo": "/brands/gpx.png",
+  "sortOrder": 4
+ },
+ {
+  "name": "GTR",
+  "slug": "gtr",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Gulf",
+  "slug": "gulf",
+  "logo": "/brands/gulf.svg",
+  "sortOrder": 22
+ },
+ {
+  "name": "Havoline",
+  "slug": "havoline",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Hayaidesu",
+  "slug": "hayaidesu",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Hero",
+  "slug": "hero",
+  "logo": "/brands/hero.svg",
+  "sortOrder": 5
+ },
+ {
+  "name": "HJG",
+  "slug": "hjg",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Honda",
+  "slug": "honda",
+  "logo": "/brands/honda.svg",
+  "sortOrder": 1
+ },
+ {
+  "name": "Hurricane Racing Performance",
+  "slug": "hurricane-racing-performance",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Icon",
+  "slug": "icon",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Jom Thai",
+  "slug": "jom-thai",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "K&N",
+  "slug": "k-n",
+  "logo": "/brands/k-n.svg",
+  "sortOrder": 23
+ },
+ {
+  "name": "Koby",
+  "slug": "koby",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Kovix",
+  "slug": "kovix",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "KYT",
+  "slug": "kyt",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Lifan",
+  "slug": "lifan",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Liqui Moly",
+  "slug": "liqui-moly",
+  "logo": "/brands/liqui-moly.svg",
+  "sortOrder": 24
+ },
+ {
+  "name": "Maxima",
+  "slug": "maxima",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Motowolf",
+  "slug": "motowolf",
+  "logo": "/brands/motowolf.png",
+  "sortOrder": 25
+ },
+ {
+  "name": "Motul",
+  "slug": "motul",
+  "logo": "/brands/motul.svg",
+  "sortOrder": 10
+ },
+ {
+  "name": "Moxi",
+  "slug": "moxi",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "MRF",
+  "slug": "mrf",
+  "logo": "/brands/mrf.svg",
+  "sortOrder": 26
+ },
+ {
+  "name": "MT",
+  "slug": "mt",
+  "logo": "/brands/mt.png",
+  "sortOrder": 12
+ },
+ {
+  "name": "NBK",
+  "slug": "nbk",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Neera",
+  "slug": "neera",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "NGK",
+  "slug": "ngk",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Ones Again",
+  "slug": "ones-again",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "ORCA",
+  "slug": "orca",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Origine",
+  "slug": "origine",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Pinlock",
+  "slug": "pinlock",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Piranha",
+  "slug": "piranha",
+  "logo": "/brands/piranha.png",
+  "sortOrder": 27
+ },
+ {
+  "name": "Pirelli",
+  "slug": "pirelli",
+  "logo": "/brands/pirelli.svg",
+  "sortOrder": 28
+ },
+ {
+  "name": "Pro Biker",
+  "slug": "pro-biker",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "ProGear",
+  "slug": "progear",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Project One",
+  "slug": "project-one",
+  "logo": "/brands/project-one.png",
+  "sortOrder": 29
+ },
+ {
+  "name": "ProTaper",
+  "slug": "protaper",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "QJMOTOR",
+  "slug": "qjmotor",
+  "logo": "/brands/qjmotor.png",
+  "sortOrder": 6
+ },
+ {
+  "name": "Ravenol",
+  "slug": "ravenol",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "RCB - Racing Boy",
+  "slug": "rcb-racing-boy",
+  "logo": "/brands/rcb-racing-boy.png",
+  "sortOrder": 30
+ },
+ {
+  "name": "Repsol",
+  "slug": "repsol",
+  "logo": "/brands/repsol.svg",
+  "sortOrder": 31
+ },
+ {
+  "name": "REV'IT!",
+  "slug": "rev-it",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Rizoma",
+  "slug": "rizoma",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Royal Enfield",
+  "slug": "royal-enfield",
+  "logo": "/brands/royal-enfield.svg",
+  "sortOrder": 7
+ },
+ {
+  "name": "RS Spurtt",
+  "slug": "rs-spurtt",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Ruroc",
+  "slug": "ruroc",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Rynox",
+  "slug": "rynox",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "SC Project",
+  "slug": "sc-project",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Shaft",
+  "slug": "shaft",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Shell",
+  "slug": "shell",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Studds",
+  "slug": "studds",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Suomy",
+  "slug": "suomy",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Suzuki",
+  "slug": "suzuki",
+  "logo": "/brands/suzuki.svg",
+  "sortOrder": 3
+ },
+ {
+  "name": "Syntax",
+  "slug": "syntax",
+  "logo": "/brands/syntax.png",
+  "sortOrder": 8
+ },
+ {
+  "name": "Taro",
+  "slug": "taro",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Tonyin",
+  "slug": "tonyin",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Tornado",
+  "slug": "tornado",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "TORQ",
+  "slug": "torq",
+  "logo": "/brands/torq.png",
+  "sortOrder": 32
+ },
+ {
+  "name": "TVS",
+  "slug": "tvs",
+  "logo": "/brands/tvs.png",
+  "sortOrder": 9
+ },
+ {
+  "name": "Uma Racing",
+  "slug": "uma-racing",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Vega",
+  "slug": "vega",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Vemar",
+  "slug": "vemar",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "VnD",
+  "slug": "vnd",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "X-Helmets",
+  "slug": "x-helmets",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Yamaha",
+  "slug": "yamaha",
+  "logo": "/brands/yamaha.svg",
+  "sortOrder": 0
+ },
+ {
+  "name": "Yamalube",
+  "slug": "yamalube",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Yohe",
+  "slug": "yohe",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "ZEEHO",
+  "slug": "zeeho",
+  "logo": null,
+  "sortOrder": 100
+ },
+ {
+  "name": "Zontes",
+  "slug": "zontes",
+  "logo": null,
+  "sortOrder": 100
+ }
+]

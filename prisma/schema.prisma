@@ -1,0 +1,287 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  CASHIER
+}
+
+enum MovementType {
+  OPENING
+  PURCHASE
+  SALE
+  ONLINE_ORDER
+  ADJUSTMENT
+  RETURN
+}
+
+enum SaleChannel {
+  POS
+  ONLINE
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BKASH
+  NAGAD
+  BANK
+  COD
+  SSLCOMMERZ
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PurchaseStatus {
+  ORDERED
+  RECEIVED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CASHIER)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  sales          Sale[]
+  movements      StockMovement[]
+  expenses       Expense[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  sku             String   @unique
+  barcode         String?  @unique
+  name            String
+  slug            String   @unique
+  description     String   @default("")
+  brand           String   @default("")
+  compatibleBikes String   @default("")
+  categoryId      String
+  category        Category @relation(fields: [categoryId], references: [id])
+  costPrice       Decimal  @db.Decimal(12, 2)
+  salePrice       Decimal  @db.Decimal(12, 2)
+  comparePrice    Decimal? @db.Decimal(12, 2)
+  warrantyMonths  Int      @default(0)
+  sizes           String   @default("")
+  sourceUrl       String?
+  stock           Int      @default(0)
+  reorderLevel    Int      @default(5)
+  imageUrl        String?
+  isActive        Boolean  @default(true)
+  featured        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  movements     StockMovement[]
+  saleItems     SaleItem[]
+  orderItems    OrderItem[]
+  purchaseItems PurchaseItem[]
+
+  @@index([categoryId])
+  @@index([name])
+}
+
+model StockMovement {
+  id        String       @id @default(cuid())
+  productId String
+  product   Product      @relation(fields: [productId], references: [id])
+  change    Int
+  balance   Int
+  type      MovementType
+  refId     String?
+  note      String       @default("")
+  userId    String?
+  user      User?        @relation(fields: [userId], references: [id])
+  createdAt DateTime     @default(now())
+
+  @@index([productId, createdAt])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique
+  email     String?
+  address   String   @default("")
+  createdAt DateTime @default(now())
+
+  sales  Sale[]
+  orders Order[]
+}
+
+model Supplier {
+  id         String            @id @default(cuid())
+  name       String
+  phone      String            @default("")
+  address    String            @default("")
+  balanceDue Decimal           @default(0) @db.Decimal(12, 2)
+  createdAt  DateTime          @default(now())
+  purchases  Purchase[]
+  payments   SupplierPayment[]
+}
+
+model Purchase {
+  id         String         @id @default(cuid())
+  purchaseNo String         @unique
+  supplierId String
+  supplier   Supplier       @relation(fields: [supplierId], references: [id])
+  status     PurchaseStatus @default(ORDERED)
+  total      Decimal        @db.Decimal(12, 2)
+  note       String         @default("")
+  createdAt  DateTime       @default(now())
+  receivedAt DateTime?
+  items      PurchaseItem[]
+}
+
+model PurchaseItem {
+  id         String   @id @default(cuid())
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  qty        Int
+  unitCost   Decimal  @db.Decimal(12, 2)
+}
+
+model SupplierPayment {
+  id         String        @id @default(cuid())
+  supplierId String
+  supplier   Supplier      @relation(fields: [supplierId], references: [id])
+  amount     Decimal       @db.Decimal(12, 2)
+  method     PaymentMethod @default(CASH)
+  note       String        @default("")
+  createdAt  DateTime      @default(now())
+}
+
+model Sale {
+  id            String        @id @default(cuid())
+  invoiceNo     String        @unique
+  channel       SaleChannel
+  customerId    String?
+  customer      Customer?     @relation(fields: [customerId], references: [id])
+  customerName  String        @default("Walk-in")
+  subtotal      Decimal       @db.Decimal(12, 2)
+  discount      Decimal       @default(0) @db.Decimal(12, 2)
+  deliveryCharge Decimal      @default(0) @db.Decimal(12, 2)
+  total         Decimal       @db.Decimal(12, 2)
+  paymentMethod PaymentMethod
+  cashierId     String?
+  cashier       User?         @relation(fields: [cashierId], references: [id])
+  createdAt     DateTime      @default(now())
+  items         SaleItem[]
+  order         Order?
+
+  @@index([createdAt])
+}
+
+model SaleItem {
+  id        String  @id @default(cuid())
+  saleId    String
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  name      String
+  qty       Int
+  price     Decimal @db.Decimal(12, 2)
+  cost      Decimal @db.Decimal(12, 2)
+}
+
+model Order {
+  id             String        @id @default(cuid())
+  orderNo        String        @unique
+  customerId     String?
+  customer       Customer?     @relation(fields: [customerId], references: [id])
+  name           String
+  phone          String
+  email          String?
+  address        String
+  area           String
+  note           String        @default("")
+  subtotal       Decimal       @db.Decimal(12, 2)
+  deliveryCharge Decimal       @db.Decimal(12, 2)
+  total          Decimal       @db.Decimal(12, 2)
+  paymentMethod  PaymentMethod
+  paymentStatus  PaymentStatus @default(UNPAID)
+  status         OrderStatus   @default(PENDING)
+  tranId         String?       @unique
+  valId          String?
+  saleId         String?       @unique
+  sale           Sale?         @relation(fields: [saleId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  items          OrderItem[]
+
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  name      String
+  qty       Int
+  price     Decimal @db.Decimal(12, 2)
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  category  String
+  amount    Decimal  @db.Decimal(12, 2)
+  note      String   @default("")
+  date      DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([date])
+}
+
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+/// Brands shown in the shop (logo strip, brand pages, filters). Product.brand matches Brand.name (case-insensitive).
+model Brand {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  logoUrl   String?
+  featured  Boolean  @default(false)
+  sortOrder Int      @default(100)
+  createdAt DateTime @default(now())
+}

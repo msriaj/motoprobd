@@ -1,0 +1,100 @@
+"use client";
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useCart } from "@/components/shop/cart";
+import { Banknote, ChevronDown, CreditCard } from "lucide-react";
+import { placeOrderAction } from "./actions";
+import { tk } from "@/lib/site";
+
+const Req = () => <span className="text-red-600">*</span>;
+
+function Choice({ checked, onSelect, disabled, children }: { checked: boolean; onSelect: () => void; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <label className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-sm ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${checked ? "border-red-600 ring-1 ring-red-600" : "border-slate-300"}`}>
+      <input type="radio" className="h-4 w-4 accent-red-600" checked={checked} disabled={disabled} onChange={onSelect} />
+      {children}
+    </label>
+  );
+}
+
+export function CheckoutForm({ sslEnabled }: { sslEnabled: boolean }) {
+  const { items, subtotal, clear, ready } = useCart();
+  const router = useRouter();
+  const [area, setArea] = useState<"INSIDE_DHAKA" | "OUTSIDE_DHAKA">("INSIDE_DHAKA");
+  const [pay, setPay] = useState<"COD" | "SSLCOMMERZ">("COD");
+  const [summary, setSummary] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const delivery = subtotal >= 5000 ? 0 : area === "INSIDE_DHAKA" ? 70 : 130;
+
+  if (!ready) return null;
+  if (!items.length) return <div className="py-10 text-center"><p className="mb-6 text-zinc-500">Your cart is empty.</p><Link className="gp-btn" href="/shop">Shop parts</Link></div>;
+
+  function submit(fd: FormData) {
+    setError("");
+    start(async () => {
+      const r = await placeOrderAction({
+        name: String(fd.get("name")), phone: String(fd.get("phone")).replace(/\s|-/g, ""), email: String(fd.get("email") || ""),
+        address: String(fd.get("address")), area, note: String(fd.get("note") || ""), paymentMethod: pay,
+        items: items.map((i) => ({ productId: i.productId, qty: i.qty, ...(i.size ? { size: i.size } : {}) })),
+      });
+      if (!r.ok) { setError(r.error); return; }
+      clear();
+      if (r.redirect.startsWith("http")) window.location.href = r.redirect; else router.push(r.redirect);
+    });
+  }
+
+  return (
+    <form action={submit}>
+      {/* Collapsible order summary with the total on the right */}
+      <div className="mb-6">
+        <button type="button" onClick={() => setSummary((s) => !s)} aria-expanded={summary} className="flex w-full items-center justify-between py-2">
+          <span className="flex items-center gap-1.5 text-xl font-medium text-[#0078cf]">Order Summary <ChevronDown size={18} className={`transition ${summary ? "rotate-180" : ""}`} /></span>
+          <span className="text-lg">{tk(subtotal + delivery)}</span>
+        </button>
+        {summary && (
+          <div className="mt-2 space-y-2 rounded-lg bg-[#f5f5f5] p-4 text-sm">
+            {items.map((i) => (
+              <div key={`${i.productId}|${i.size ?? ""}`} className="flex justify-between gap-4">
+                <span>{i.name}{i.size ? ` (Size ${i.size})` : ""} × {i.qty}</span><span className="shrink-0">{tk(i.price * i.qty)}</span>
+              </div>
+            ))}
+            <div className="flex justify-between border-t border-zinc-200 pt-2"><span>Subtotal</span><span>{tk(subtotal)}</span></div>
+            <div className="flex justify-between"><span>Delivery</span><span>{delivery ? tk(delivery) : "Free"}</span></div>
+            <div className="flex justify-between font-semibold"><span>Total</span><span>{tk(subtotal + delivery)}</span></div>
+          </div>
+        )}
+      </div>
+
+      <h2 className="mb-4 text-2xl font-medium">Delivery Information</h2>
+      <div className="space-y-4">
+        <div><label className="gp-label" htmlFor="name">Full Name<Req /></label><input id="name" className="gp-input" name="name" required autoComplete="name" /></div>
+        <div><label className="gp-label" htmlFor="phone">Mobile Number<Req /></label><input id="phone" className="gp-input" name="phone" required placeholder="01XXXXXXXXX" inputMode="tel" autoComplete="tel" /></div>
+        <div><label className="gp-label" htmlFor="email">Email ID</label><input id="email" className="gp-input" name="email" type="email" autoComplete="email" /></div>
+        <div><span className="gp-label">Delivery Area<Req /></span>
+          <div className="grid grid-cols-2 gap-3">
+            <Choice checked={area === "INSIDE_DHAKA"} onSelect={() => setArea("INSIDE_DHAKA")}>Inside Dhaka (TK 70)</Choice>
+            <Choice checked={area === "OUTSIDE_DHAKA"} onSelect={() => setArea("OUTSIDE_DHAKA")}>Outside Dhaka (TK 130)</Choice>
+          </div>
+        </div>
+        <div><label className="gp-label" htmlFor="address">Street Address<Req /></label><textarea id="address" className="gp-input h-auto py-2.5" name="address" rows={2} required placeholder="House, road, area, thana, district" autoComplete="street-address" /></div>
+        <div><label className="gp-label" htmlFor="note">Note for us</label><input id="note" className="gp-input" name="note" placeholder="Bike model / year, preferred delivery time…" /></div>
+      </div>
+
+      <h2 className="mb-4 mt-8 text-2xl font-medium">Payment Method</h2>
+      <div className="space-y-3">
+        <Choice checked={pay === "COD"} onSelect={() => setPay("COD")}><Banknote size={18} className="text-zinc-600" />Cash on delivery</Choice>
+        <Choice checked={pay === "SSLCOMMERZ"} onSelect={() => setPay("SSLCOMMERZ")} disabled={!sslEnabled}>
+          <CreditCard size={18} className="text-zinc-600" />Pay online: bKash, Nagad, Rocket, Visa, Mastercard{!sslEnabled && <span className="text-xs">(coming soon)</span>}
+        </Choice>
+      </div>
+
+      {error && <p className="mt-6 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      <button className="mt-8 h-11 w-full rounded-md bg-red-600 text-lg font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-300" disabled={pending}>
+        {pending ? "Placing order…" : pay === "COD" ? `Place Order · ${tk(subtotal + delivery)}` : `Pay ${tk(subtotal + delivery)}`}
+      </button>
+      <p className="mt-3 text-center text-xs text-zinc-500">We&apos;ll call you to confirm before delivery.</p>
+    </form>
+  );
+}

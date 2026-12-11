@@ -1,0 +1,19 @@
+import type { MetadataRoute } from "next";
+import { db } from "@/lib/db";
+
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = process.env.APP_URL ?? "https://motoprobd.com";
+  const [products, cats] = await Promise.all([
+    db.product.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
+    db.category.findMany({ select: { slug: true } }),
+  ]);
+  return [
+    { url: base, changeFrequency: "daily", priority: 1 },
+    { url: `${base}/shop`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${base}/brands`, changeFrequency: "weekly", priority: 0.7 },
+    ...cats.map((c) => ({ url: `${base}/shop?cat=${c.slug}`, priority: 0.7 })),
+    ...products.map((p) => ({ url: `${base}/product/${p.slug}`, lastModified: p.updatedAt, priority: 0.8 })),
+  ];
+}

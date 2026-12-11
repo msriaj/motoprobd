@@ -1,0 +1,186 @@
+"use client";
+import Link from "next/link";
+import { createContext, useContext, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronLeft, CircleCheck, Info, Minus, Plus, X } from "lucide-react";
+import { tk } from "@/lib/site";
+
+export type CartItem = { productId: string; slug: string; name: string; price: number; qty: number; stock: number; size?: string };
+const keyOf = (i: { productId: string; size?: string }) => `${i.productId}|${i.size ?? ""}`;
+type Ctx = { items: CartItem[]; add: (i: Omit<CartItem, "qty">, qty?: number, silent?: boolean) => void; setQty: (key: string, qty: number) => void; clear: () => void; count: number; subtotal: number; ready: boolean;
+  drawer: boolean; justAdded: boolean; openDrawer: () => void; closeDrawer: () => void };
+
+const CartCtx = createContext<Ctx | null>(null);
+const KEY = "motopro_cart_v1";
+export { keyOf };
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [ready, setReady] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const path = usePathname();
+  useEffect(() => { setDrawer(false); }, [path]);
+  useEffect(() => {
+    try { setItems(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch {}
+    setReady(true);
+  }, []);
+  useEffect(() => { if (ready) localStorage.setItem(KEY, JSON.stringify(items)); }, [items, ready]);
+
+  // Stock is per product (all sizes share it), so cap the product's total quantity across sizes.
+  const used = (cur: CartItem[], productId: string, exceptKey?: string) =>
+    cur.filter((c) => c.productId === productId && keyOf(c) !== exceptKey).reduce((s, c) => s + c.qty, 0);
+  const add: Ctx["add"] = (i, qty = 1, silent = false) => {
+    if (!silent) { setJustAdded(true); setDrawer(true); }
+    setItems((cur) => {
+      const k = keyOf(i);
+      const ex = cur.find((c) => keyOf(c) === k);
+      const room = Math.max(i.stock - used(cur, i.productId, k), 0);
+      if (ex) return cur.map((c) => (keyOf(c) === k ? { ...c, ...i, qty: Math.min(c.qty + qty, room) } : c));
+      return room > 0 ? [...cur, { ...i, qty: Math.min(qty, room) }] : cur;
+    });
+  };
+  const setQty: Ctx["setQty"] = (key, qty) =>
+    setItems((cur) => (qty <= 0 ? cur.filter((c) => keyOf(c) !== key)
+      : cur.map((c) => (keyOf(c) === key ? { ...c, qty: Math.min(qty, Math.max(c.stock - used(cur, c.productId, key), 0)) } : c))));
+  const clear = () => setItems([]);
+  return (
+    <CartCtx.Provider value={{ items, add, setQty, clear, ready, drawer, justAdded,
+      openDrawer: () => { setJustAdded(false); setDrawer(true); }, closeDrawer: () => setDrawer(false), count: items.reduce((s, i) => s + i.qty, 0), subtotal: items.reduce((s, i) => s + i.qty * i.price, 0) }}>
+      {children}
+      <CartDrawer />
+    </CartCtx.Provider>
+  );
+}
+
+export function useCart() {
+  const c = useContext(CartCtx);
+  if (!c) throw new Error("useCart outside CartProvider");
+  return c;
+}
+
+export function AddToCart({ p, sizes = [] }: { p: Omit<CartItem, "qty" | "size">; sizes?: string[] }) {
+  const { add, items } = useCart();
+  const router = useRouter();
+  const [going, setGoing] = useState(false);
+  const [qty, setQty] = useState(1);
+  const [size, setSize] = useState("");
+  const [done, setDone] = useState(false);
+  const [needSize, setNeedSize] = useState(false);
+  const inCart = items.filter((i) => i.productId === p.productId).reduce((s, i) => s + i.qty, 0);
+  const max = Math.max(p.stock - inCart, 0);
+  const pick = () => {
+    if (sizes.length && !size) {
+      setNeedSize(true);
+      document.getElementById("size-picker")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return false;
+    }
+    return true;
+  };
+  const addNow = () => { if (!pick()) return; add({ ...p, ...(size ? { size } : {}) }, qty); setQty(1); setDone(true); setTimeout(() => setDone(false), 1500); };
+  const buyNow = () => { if (!pick()) return; setGoing(true); add({ ...p, ...(size ? { size } : {}) }, qty, true); router.push("/checkout"); };
+  const buttons = p.stock <= 0 ? (
+    <button type="button" disabled className="gp-btn h-12 w-full text-base">Out of stock</button>
+  ) : max <= 0 ? (
+    <button type="button" className="gp-btn h-12 w-full text-base" onClick={() => router.push("/checkout")}>All in cart · Checkout</button>
+  ) : (
+    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+      <button type="button" className="h-12 rounded-sm border border-red-600 bg-white text-[15px] text-red-600 transition hover:bg-red-50 sm:text-base" onClick={addNow}>
+        {done ? "Added" : "Add to Cart"}
+      </button>
+      <button type="button" disabled={going} className="gp-btn h-12 w-full text-[15px] sm:text-base" onClick={buyNow}>{going ? "Opening…" : "Buy Now"}</button>
+    </div>
+  );
+  return (
+    <div className="space-y-6">
+      {sizes.length > 0 && (
+        <div id="size-picker" className="grid scroll-mt-24 grid-cols-[110px_1fr] items-start">
+          <span className="pt-1.5 text-sm text-zinc-700">Size</span>
+          <div>
+            <div className="flex flex-wrap gap-2">
+              {sizes.map((s) => (
+                <button key={s} type="button" onClick={() => { setSize(s); setNeedSize(false); }}
+                  className={`min-w-12 rounded-sm border px-3 py-1.5 text-sm ${size === s ? "border-sky-600 text-sky-700 ring-1 ring-sky-600" : "border-zinc-300 text-zinc-600 hover:border-zinc-500"}`}>{s}</button>
+              ))}
+            </div>
+            {needSize && <p className="mt-1.5 text-xs text-red-600">Please choose a size</p>}
+          </div>
+        </div>
+      )}
+      <div className="grid grid-cols-[110px_1fr] items-center">
+        <span className="text-sm text-zinc-700">Quantity</span>
+        <div className="flex items-center gap-1">
+          <button type="button" aria-label="Decrease" className="h-9 w-9 text-xl text-zinc-500 disabled:opacity-30" disabled={qty <= 1} onClick={() => setQty(qty - 1)}>−</button>
+          <span className="flex h-9 w-10 items-center justify-center bg-zinc-100 text-sm">{qty}</span>
+          <button type="button" aria-label="Increase" className="h-9 w-9 text-xl disabled:opacity-30" disabled={qty >= max} onClick={() => setQty(qty + 1)}>+</button>
+          {inCart > 0 && <span className="ml-3 text-xs text-zinc-500">{inCart} already in cart</span>}
+        </div>
+      </div>
+      {/* Tablet / desktop: buttons in the page */}
+      <div className="hidden sm:block">{buttons}</div>
+
+      {/* Phone: pinned to the bottom of the screen, always within thumb reach */}
+      <div className="buy-bar fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur sm:hidden">
+        {needSize && <p className="mb-1.5 text-center text-xs text-red-600">Please choose a size above</p>}
+        <div className="flex items-center gap-3">
+          <div className="shrink-0 leading-tight">
+            <div className="text-[11px] text-zinc-500">{qty > 1 ? `${qty} × ${tk(p.price)}` : size ? `Size ${size}` : "Price"}</div>
+            <div className="text-base font-medium text-zinc-900">{tk(p.price * qty)}</div>
+          </div>
+          <div className="flex-1">{buttons}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** GP-shop style cart panel that slides in from the right after "Add to Cart". */
+function CartDrawer() {
+  const { items, setQty, subtotal, drawer, justAdded, closeDrawer } = useCart();
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeDrawer();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer, closeDrawer]);
+  const total = (id: string) => items.filter((x) => x.productId === id).reduce((s, x) => s + x.qty, 0);
+  return (
+    <div className={`fixed inset-0 z-[60] ${drawer ? "" : "pointer-events-none"}`} inert={!drawer}>
+      <div className={`absolute inset-0 bg-black/40 transition-opacity ${drawer ? "opacity-100" : "opacity-0"}`} onClick={closeDrawer} />
+      <aside role="dialog" aria-label="Shopping cart"
+        className={`absolute right-0 top-0 flex h-full w-[340px] max-w-[90vw] flex-col bg-white shadow-xl transition-transform duration-300 ${drawer ? "translate-x-0" : "translate-x-full"}`}>
+        {drawer && <button type="button" aria-label="Close cart" onClick={closeDrawer} className="absolute -left-11 top-0 hidden h-11 w-11 items-center justify-center bg-white sm:flex"><X size={22} /></button>}
+        <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-3 text-sm">
+          {justAdded ? <><CircleCheck size={18} className="text-emerald-600" /> This item has been added to your cart</> : <span className="font-medium">Your cart</span>}
+          <button type="button" aria-label="Close cart" onClick={closeDrawer} className="ml-auto p-1 sm:hidden"><X size={20} /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto">
+          {items.length === 0 && <p className="px-4 py-10 text-center text-sm text-zinc-500">Your cart is empty.</p>}
+          {items.map((i) => (
+            <div key={keyOf(i)} className="border-b border-zinc-100 px-4 py-3 text-sm">
+              <div className="flex justify-between gap-3">
+                <Link href={`/product/${i.slug}`} className="font-medium leading-snug hover:underline">{i.name}</Link>
+                <span className="shrink-0 text-xs text-zinc-500">X{i.qty}</span>
+                <span className="shrink-0 text-[#0078cf]">{tk(i.price * i.qty)}</span>
+              </div>
+              {i.size && <div className="mt-1 text-xs text-zinc-500">Size {i.size}</div>}
+              <div className="mt-0.5 text-xs text-zinc-500">{tk(i.price)}</div>
+              <div className="mt-2 flex items-center">
+                <button type="button" aria-label="Decrease" className="p-1 text-zinc-600" onClick={() => setQty(keyOf(i), i.qty - 1)}><Minus size={14} /></button>
+                <span className="w-7 text-center text-xs">{i.qty}</span>
+                <button type="button" aria-label="Increase" className="p-1 text-zinc-600 disabled:opacity-30" disabled={total(i.productId) >= i.stock} onClick={() => setQty(keyOf(i), i.qty + 1)}><Plus size={14} /></button>
+                <button type="button" className="ml-auto flex items-center gap-1 text-xs text-zinc-600 hover:text-zinc-900" onClick={() => setQty(keyOf(i), 0)}><X size={13} /> Remove</button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-3 border-t border-zinc-100 p-4">
+          <div className="flex justify-between text-base"><span>Subtotal</span><span className="text-[#0078cf]">{tk(subtotal)}</span></div>
+          <p className="flex items-center gap-1.5 text-xs text-zinc-500"><Info size={13} /> Delivery charge is added at checkout. Free over TK 5,000.</p>
+          {items.length > 0 && <Link href="/checkout" className="gp-btn h-11 w-full rounded-md">Continue to Checkout</Link>}
+          <button type="button" onClick={closeDrawer} className="flex w-full items-center justify-center gap-1 py-1 text-sm"><ChevronLeft size={16} /> Continue Shopping</button>
+        </div>
+      </aside>
+    </div>
+  );
+}

@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MotoPro — ERP + Online Shop
 
-## Getting Started
+Motorcycle parts showroom system for **motoprobd.com** (House 25, Road 09, Sector 15, Uttara, Dhaka).
+One Next.js app: public shop at `/`, staff ERP at `/admin`. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
-First, run the development server:
+## Run locally
+
+Requires Node 20+ and Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+docker compose up -d          # PostgreSQL on localhost:5432
+cp .env.example .env          # then set AUTH_SECRET (openssl rand -hex 32)
+npx prisma migrate dev        # create tables
+npm run db:seed               # demo categories, parts, suppliers, users
+npm run dev                   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+ERP login: http://localhost:3000/admin with admin@, manager@ or cashier@motoprobd.com.
+Their password is `SEED_PASSWORD` from your `.env`; if it's empty, `db:seed` prints a random one for each.
+**Change these passwords after first login, and never commit `.env`.**
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Modules
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Area | Path | Roles |
+|---|---|---|
+| Dashboard | `/admin` | all (profit & stock value hidden from cashier) |
+| POS counter sale + printable invoice | `/admin/pos` | all |
+| Online orders (confirm → ship → deliver / cancel) | `/admin/orders` | all |
+| Sales & invoices | `/admin/sales` | all |
+| Inventory, stock adjustment, stock history | `/admin/products` | admin, manager |
+| Purchases (receive goods → stock + supplier due) | `/admin/purchases` | admin, manager |
+| Suppliers & payments | `/admin/suppliers` | admin, manager |
+| Expenses | `/admin/expenses` | admin, manager |
+| Reports: P&L, daily sales, top parts, stock value | `/admin/reports` | admin, manager |
+| Users & roles | `/admin/users` | admin |
+| Shop, product pages, cart, checkout, order tracking | `/`, `/shop`, `/product/…`, `/track` | public |
 
-## Learn More
+Business rules live in `src/lib/services/` (stock, sales, orders, purchases, reports).
+Every stock change goes through `changeStock()` and is logged in `StockMovement`.
 
-To learn more about Next.js, take a look at the following resources:
+## Payments
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Cash on delivery** — order is PENDING; staff confirm it (stock deducted, invoice created). Marked PAID on delivery.
+- **SSLCommerz** — set `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` in `.env`.
+  Free sandbox account: https://developer.sslcommerz.com/registration/ . Keep `SSLCOMMERZ_SANDBOX="true"` until your live
+  merchant account is approved. The option shows as "coming soon" in checkout until credentials are set.
+  Callbacks: `/api/sslcommerz/success|fail|cancel|ipn`. Every payment is re-validated with SSLCommerz server-side;
+  `APP_URL` must be the public https URL so SSLCommerz can reach the IPN.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy (VPS example)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Ubuntu VPS with Node 20, PostgreSQL 16, Nginx, and a process manager (pm2 or systemd).
+2. Point **motoprobd.com** DNS (Namecheap → Advanced DNS) A record to the VPS IP; add HTTPS with Certbot.
+3. Set production `.env` (`DATABASE_URL`, strong `AUTH_SECRET`, `APP_URL=https://motoprobd.com`, SSLCommerz live keys, `SSLCOMMERZ_SANDBOX="false"`).
+4. `npm ci && npx prisma migrate deploy && npm run build && npm start` (behind Nginx on port 3000).
+5. Create real staff users in `/admin/users`, then disable the demo users.
