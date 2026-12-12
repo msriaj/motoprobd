@@ -42,12 +42,15 @@ export const HOME_SECTIONS = {
 } as const;
 export type SectionKey = keyof typeof HOME_SECTIONS;
 export type Bike = { brand: string; tag: string; models: string[] };
-export type HomeSettings = { sections: { key: SectionKey; on: boolean }[]; popularTitle: string; categoryRows: number; bikes: Bike[] };
+/** "Visit our showroom" block; address, hours, phone and map location come from the shop info. */
+export type Showroom = { title: string; note: string; photos: string[]; map: boolean };
+export type HomeSettings = { sections: { key: SectionKey; on: boolean }[]; popularTitle: string; categoryRows: number; bikes: Bike[]; visit: Showroom };
 
 export const HOME_DEFAULTS: HomeSettings = {
   sections: (Object.keys(HOME_SECTIONS) as SectionKey[]).map((key) => ({ key, on: true })),
   popularTitle: "Popular Parts",
   categoryRows: 4,
+  visit: { title: "Visit our Showroom", note: "Bring your bike model & year — we'll help you find the right part.", photos: [], map: true },
   bikes: [
     { brand: "Bajaj", tag: "Popular", models: ["Pulsar", "Discover", "Platina"] },
     { brand: "Yamaha", tag: "Popular", models: ["FZS", "R15", "MT-15"] },

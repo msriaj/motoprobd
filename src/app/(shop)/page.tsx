@@ -136,13 +136,17 @@ export default async function Home() {
     visit: <>
       <section id="visit" className="mx-auto mt-14 grid max-w-7xl items-center gap-6 px-4 md:grid-cols-2">
         <div>
-          <SectionTitle>Visit our Showroom</SectionTitle>
+          <SectionTitle>{home.visit.title}</SectionTitle>
           <div className="space-y-1 text-center text-zinc-600 md:text-left">
             <p>{site.address}</p><p>{site.hours}</p>{site.phone && <p><a href={`tel:${site.phone}`} className="underline">{site.phone}</a></p>}
-            <p className="pt-2 text-sm">Bring your bike model & year — we&apos;ll help you find the right part.</p>
+            {home.visit.note && <p className="pt-2 text-sm">{home.visit.note}</p>}
+            <p className="pt-1 text-sm"><a className="font-medium text-zinc-900 underline" target="_blank" rel="noopener" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(site.mapQuery || site.address)}`}>Get directions ↗</a></p>
           </div>
+          {home.visit.map && home.visit.photos.length > 0 && <ShowroomGallery photos={home.visit.photos} name={site.name} className="mt-4" />}
         </div>
-        <iframe title={`${site.name} showroom location`} className="h-64 w-full border-0" loading="lazy" src={`https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery || site.address)}&output=embed`} />
+        {home.visit.map
+          ? <iframe title={`${site.name} showroom location`} className="h-64 w-full border-0 md:h-80" loading="lazy" src={`https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery || site.address)}&output=embed`} />
+          : home.visit.photos.length > 0 && <ShowroomGallery photos={home.visit.photos} name={site.name} />}
       </section>
       </>,
   };
@@ -155,5 +159,22 @@ export default async function Home() {
       <PageTitle>Shop</PageTitle>
       {home.sections.filter((s) => s.on).map((s) => <Fragment key={s.key}>{sections[s.key]}</Fragment>)}
     </>
+  );
+}
+
+/** Showroom photos: the first one large, the rest share a row (w800 copies on the page, full size opens on click). */
+function ShowroomGallery({ photos, name, className = "" }: { photos: string[]; name: string; className?: string }) {
+  const small = (u: string) => u.replace(/^\/uploads\/([\w.-]+\.webp)$/, "/uploads/w800/$1");
+  const rest = photos.length - 1;
+  const span = rest >= 3 ? "col-span-2" : rest === 2 ? "col-span-3" : "col-span-6";
+  return (
+    <div className={`grid grid-cols-6 gap-2 ${className}`}>
+      {photos.map((u, i) => (
+        <a key={u} href={u} target="_blank" rel="noopener" className={i === 0 ? "col-span-6" : span}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={small(u)} alt={`${name} showroom photo ${i + 1}`} loading="lazy" className={`w-full rounded-sm object-cover ${i === 0 ? "aspect-[16/9]" : "aspect-[4/3]"}`} />
+        </a>
+      ))}
+    </div>
   );
 }

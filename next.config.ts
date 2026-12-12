@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   // CMS image uploads (logo, banners) go through server actions; default limit is 1 MB.
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  experimental: { serverActions: { bodySizeLimit: "20mb" } },
   // Hide the Next.js dev "N" button — it covers the phone buy bar while testing. (Never shown in production.)
   devIndicators: false,
   // Let phones/tablets on the same Wi-Fi use the dev server (e.g. http://192.168.68.102:3000).

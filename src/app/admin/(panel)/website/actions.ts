@@ -5,7 +5,7 @@ import { requireUser, MANAGERS } from "@/lib/auth";
 import { back, errMsg } from "@/lib/flash";
 import { slugify } from "@/lib/format";
 import { getSite, getHome, saveSetting, BANNER_THEMES, RESERVED_SLUGS } from "@/lib/cms";
-import { imageField, saveFavicon } from "@/lib/uploads";
+import { imageField, saveFavicon, savePhoto } from "@/lib/uploads";
 
 const str = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
 const link = (v: string) => {
@@ -121,6 +121,27 @@ export async function saveHome(fd: FormData) {
     await saveSetting("home", { ...cur, sections: order, popularTitle: str(fd, "popularTitle", 60) || "Popular Parts", categoryRows: Math.min(8, Math.max(0, Number(fd.get("categoryRows")) || 0)), bikes });
   } catch (e) { err = errMsg(e); }
   done("/admin/website/home", err, "Home page updated");
+}
+
+const MAX_SHOWROOM_PHOTOS = 6;
+export async function saveShowroom(fd: FormData) {
+  await requireUser(MANAGERS);
+  let err = "";
+  try {
+    const cur = await getHome();
+    const keep = cur.visit.photos.filter((_, i) => fd.get(`remove_${i}`) !== "on");
+    const files = fd.getAll("photos_new").filter((f): f is File => typeof f !== "string" && f.size > 0);
+    if (keep.length + files.length > MAX_SHOWROOM_PHOTOS) throw new Error(`Up to ${MAX_SHOWROOM_PHOTOS} showroom photos — remove some first`);
+    const added: string[] = [];
+    for (const f of files) { const u = await savePhoto(f, "showroom"); if (u) added.push(u); }
+    await saveSetting("home", { ...cur, visit: {
+      title: str(fd, "visitTitle", 60) || "Visit our Showroom",
+      note: str(fd, "visitNote", 200),
+      photos: [...keep, ...added],
+      map: fd.get("visitMap") === "on",
+    } });
+  } catch (e) { err = errMsg(e); }
+  done("/admin/website/home", err, "Showroom section saved");
 }
 
 export async function setFeatured(productId: string, featured: boolean) {

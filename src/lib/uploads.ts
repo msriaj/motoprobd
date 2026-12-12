@@ -79,3 +79,22 @@ export async function saveFavicon(fd: FormData, current: string | null): Promise
   await sharp(buf).rotate().resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toFile(path.join(UPLOAD_DIR, name));
   return `/uploads/${name}`;
 }
+
+/** Showroom / gallery photo: checked, turned upright, saved as WebP (1600px) plus a w800 copy. Returns the full-size URL. */
+export async function savePhoto(file: FormDataEntryValue | null, prefix: string): Promise<string | null> {
+  if (!file || typeof file === "string" || file.size === 0) return null;
+  if (file.size > 15 * 1024 * 1024) throw new Error("Each photo must be under 15 MB");
+  const sharp = (await import("sharp")).default;
+  const buf = Buffer.from(await file.arrayBuffer());
+  let meta;
+  try { meta = await sharp(buf).metadata(); } catch { throw new Error("That file is not a photo (use JPG, PNG, WebP or HEIC)"); }
+  if (!meta.width || !meta.height || meta.format === "svg") throw new Error("That file is not a supported photo");
+  const name = `${prefix}-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}.webp`;
+  await mkdir(path.join(UPLOAD_DIR, "w800"), { recursive: true });
+  const img = sharp(buf).rotate();
+  await Promise.all([
+    img.clone().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toFile(path.join(UPLOAD_DIR, name)),
+    img.clone().resize(800, 800, { fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).toFile(path.join(UPLOAD_DIR, "w800", name)),
+  ]);
+  return `/uploads/${name}`;
+}

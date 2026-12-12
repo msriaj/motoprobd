@@ -6,14 +6,16 @@ import { getHome, HOME_SECTIONS } from "@/lib/cms";
 import { taka } from "@/lib/format";
 import { PageHeader, Flash } from "@/components/ui";
 import { type SP, one } from "@/lib/flash";
-import { saveHome, setFeatured } from "../actions";
+import { saveHome, setFeatured, saveShowroom } from "../actions";
+import { ShowroomPhotos } from "./ShowroomPhotos";
+import { getSite } from "@/lib/cms";
 import { FeaturedPicker } from "./FeaturedPicker";
 import { WebsiteTabs } from "../tabs";
 
 export default async function HomeSections({ searchParams }: { searchParams: SP }) {
   await requireUser(MANAGERS);
   const sp = await searchParams;
-  const [h, featured] = await Promise.all([getHome(), db.product.findMany({ where: { featured: true }, orderBy: { updatedAt: "desc" }, take: 40 })]);
+  const [h, site, featured] = await Promise.all([getHome(), getSite(), db.product.findMany({ where: { featured: true }, orderBy: { updatedAt: "desc" }, take: 40 })]);
   return (
     <>
       <PageHeader title="Home sections" sub="Which blocks the home page shows, and in what order" crumbs={[{ label: "Website", href: "/admin/website" }]} />
@@ -47,6 +49,19 @@ export default async function HomeSections({ searchParams }: { searchParams: SP 
           <button className="btn-dark w-full">Save home page</button>
         </form>
 
+        <div className="space-y-4">
+        <form action={saveShowroom} className="card space-y-3">
+          <div>
+            <h2 className="font-semibold">Visit our showroom</h2>
+            <p className="text-xs text-zinc-500">Address, hours, phone and map location come from <Link href="/admin/website" className="underline">Logo &amp; shop info</Link>: {site.address} · {site.hours}</p>
+          </div>
+          <div><label className="label" htmlFor="visitTitle">Heading</label><input id="visitTitle" className="input" name="visitTitle" defaultValue={h.visit.title} maxLength={60} /></div>
+          <div><label className="label" htmlFor="visitNote">Short note</label><textarea id="visitNote" className="input" rows={2} name="visitNote" defaultValue={h.visit.note} maxLength={200} /></div>
+          <div><span className="label">Showroom photos</span><ShowroomPhotos photos={h.visit.photos} max={6} /></div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="visitMap" defaultChecked={h.visit.map} /> Show Google map</label>
+          <button className="btn-dark w-full">Save showroom section</button>
+        </form>
+
         <div className="card">
           <h2 className="font-semibold">Popular parts ({featured.length})</h2>
           <p className="text-xs text-zinc-500">Products shown in the &quot;{h.popularTitle}&quot; row. The first one with a warranty is also used for the spotlight.</p>
@@ -63,6 +78,7 @@ export default async function HomeSections({ searchParams }: { searchParams: SP 
             ))}
             {!featured.length && <li className="py-3 text-sm text-zinc-500">None yet — the row is hidden until you add some.</li>}
           </ul>
+        </div>
         </div>
       </div>
     </>
