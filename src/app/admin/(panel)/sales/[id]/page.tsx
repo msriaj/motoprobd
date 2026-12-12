@@ -18,6 +18,8 @@ export default async function Invoice({ params, searchParams }: { params: Promis
   const s = await db.sale.findUnique({ where: { id }, include: { items: true, customer: true, cashier: true, order: true, returnOf: true, returns: true } });
   if (!s) notFound();
   const isReturn = s.kind === "RETURN";
+  const METHOD: Record<string, string> = { CASH: "Cash", CARD: "Card", BKASH: "bKash", NAGAD: "Nagad", BANK: "Bank", COD: "Cash on delivery", SSLCOMMERZ: "Online", CREDIT: isReturn ? "Taken off dealer's due" : "On account (due)" };
+  const due = toNum(s.dueAmount);
   return (
     <div className="mx-auto max-w-xl">
       <div className="no-print mb-4 flex gap-2">
@@ -39,7 +41,7 @@ export default async function Invoice({ params, searchParams }: { params: Promis
         </div>
         <div className="my-4 flex justify-between border-y border-dashed border-zinc-300 py-2 text-xs">
           <div><div className="font-semibold">{isReturn ? "CREDIT NOTE" : "Invoice"}: {s.invoiceNo}</div>{s.returnOf && <div>Against invoice {s.returnOf.invoiceNo}</div>}<div>{dt(s.createdAt)}</div>{s.reason && <div className="text-zinc-500">{isReturn ? "Reason" : "Discount reason"}: {s.reason}</div>}</div>
-          <div className="text-right"><div>{s.customerName}</div>{s.customer?.phone && <div>{s.customer.phone}</div>}<div>{s.channel === "ONLINE" ? "Online order" : "Showroom"}</div></div>
+          <div className="max-w-[55%] text-right"><div>{s.customerName}</div>{s.customer?.phone && <div>{s.customer.phone}</div>}{(s.order?.address || s.customer?.address) && <div className="text-zinc-600">{s.order?.address || s.customer?.address}</div>}<div>{s.channel === "ONLINE" ? "Online order" : s.tierName ? `Wholesale · ${s.tierName}` : "Showroom"}</div>{s.customer?.isDealer && <Link href={`/admin/dealers/${s.customer.id}`} className="no-print text-zinc-500 underline">Dealer account</Link>}</div>
         </div>
         <table className="w-full text-xs">
           <thead><tr className="border-b"><th className="py-1 text-left">Item</th><th className="text-right">Qty</th><th className="text-right">Rate</th><th className="text-right">Amount</th></tr></thead>
@@ -52,7 +54,9 @@ export default async function Invoice({ params, searchParams }: { params: Promis
           {toNum(s.discount) !== 0 && <div className="flex justify-between"><span>{isReturn ? "Less discount share" : "Discount"}</span><span>− {taka(Math.abs(toNum(s.discount)))}</span></div>}
           {toNum(s.deliveryCharge) !== 0 && <div className="flex justify-between"><span>Delivery</span><span>{taka(Math.abs(toNum(s.deliveryCharge)))}</span></div>}
           <div className="flex justify-between border-t pt-1 text-base font-bold"><span>{isReturn ? "Refund" : "Total"}</span><span>{taka(Math.abs(toNum(s.total)))}</span></div>
-          <div className="flex justify-between"><span>{isReturn ? "Refunded by" : "Paid by"}</span><span>{s.paymentMethod}</span></div>
+          <div className="flex justify-between"><span>{isReturn ? "Refunded by" : "Paid by"}</span><span>{METHOD[s.paymentMethod] ?? s.paymentMethod}</span></div>
+          {!isReturn && due > 0 && <><div className="flex justify-between"><span>Paid now</span><span>{taka(toNum(s.total) - due)}</span></div><div className="flex justify-between font-semibold"><span>Due on this invoice</span><span>{taka(due)}</span></div></>}
+          {s.customer?.isDealer && <div className="flex justify-between border-t pt-1"><span>Dealer&apos;s total due now</span><span>{taka(s.customer.balanceDue)}</span></div>}
         </div>
         <p className="mt-6 text-center text-xs text-zinc-500">Thank you for shopping at {site.name}! Parts can be exchanged within 7 days with this invoice.{s.cashier ? ` · Served by ${s.cashier.name}` : ""}</p>
       </div>

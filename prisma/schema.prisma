@@ -35,6 +35,7 @@ enum PaymentMethod {
   BANK
   COD
   SSLCOMMERZ
+  CREDIT // dealer's account (baki): adds to what the dealer owes
 }
 
 enum OrderStatus {
@@ -78,6 +79,7 @@ model User {
   movements      StockMovement[]
   expenses       Expense[]
   journals       JournalEntry[]
+  customerPayments CustomerPayment[]
 }
 
 model Category {
@@ -151,8 +153,51 @@ model Customer {
   address   String   @default("")
   createdAt DateTime @default(now())
 
-  sales  Sale[]
-  orders Order[]
+  /// Wholesale buyer (garage, dealer, other shop): gets the tier's price at the counter and may buy on credit.
+  isDealer    Boolean     @default(false)
+  shopName    String      @default("")
+  tierId      String?
+  tier        DealerTier? @relation(fields: [tierId], references: [id])
+  /// Most the dealer may owe; 0 = no credit, must pay in full.
+  creditLimit Decimal     @default(0) @db.Decimal(12, 2)
+  /// What the dealer owes now (opening due + credit sales − payments − returns to account).
+  balanceDue  Decimal     @default(0) @db.Decimal(12, 2)
+  /// Due carried over from before MotoPro (old baki khata).
+  openingDue  Decimal     @default(0) @db.Decimal(12, 2)
+  note        String      @default("")
+
+  sales    Sale[]
+  orders   Order[]
+  payments CustomerPayment[]
+
+  @@index([isDealer])
+}
+
+/// Wholesale price group. The % comes off the retail PROFIT (retail − cost), never the whole price:
+/// dealer price = cost + (retail − cost) × (1 − discountPct/100), so a dealer never pays below cost.
+model DealerTier {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  discountPct Decimal    @db.Decimal(5, 2)
+  createdAt   DateTime   @default(now())
+  customers   Customer[]
+}
+
+/// Money a dealer paid towards their due.
+model CustomerPayment {
+  id         String        @id @default(cuid())
+  customerId String
+  customer   Customer      @relation(fields: [customerId], references: [id])
+  amount     Decimal       @db.Decimal(12, 2)
+  method     PaymentMethod @default(CASH)
+  accountId  String?
+  account    Account?      @relation(fields: [accountId], references: [id])
+  note       String        @default("")
+  userId     String?
+  user       User?         @relation(fields: [userId], references: [id])
+  createdAt  DateTime      @default(now())
+
+  @@index([customerId, createdAt])
 }
 
 model Supplier {
@@ -228,6 +273,11 @@ model Sale {
   discount      Decimal       @default(0) @db.Decimal(12, 2)
   deliveryCharge Decimal      @default(0) @db.Decimal(12, 2)
   total         Decimal       @db.Decimal(12, 2)
+  /// Part of the total put on the dealer's account (not paid at the counter).
+  dueAmount     Decimal       @default(0) @db.Decimal(12, 2)
+  /// Wholesale invoice: dealer tier name and its % off the retail profit at the time of sale.
+  tierName      String        @default("")
+  tierPct       Decimal       @default(0) @db.Decimal(5, 2)
   paymentMethod PaymentMethod
   cashierId     String?
   cashier       User?         @relation(fields: [cashierId], references: [id])
@@ -248,6 +298,8 @@ model SaleItem {
   qty       Int
   price     Decimal @db.Decimal(12, 2)
   cost      Decimal @db.Decimal(12, 2)
+  /// Retail price at the time, when the line was sold at a dealer price.
+  listPrice Decimal? @db.Decimal(12, 2)
 }
 
 model Order {
@@ -359,6 +411,7 @@ model Account {
   expenses  Expense[]       @relation("ExpenseCategory")
   paidFrom  Expense[]       @relation("ExpensePaidFrom")
   supplierPayments SupplierPayment[]
+  customerPayments CustomerPayment[]
 }
 
 model JournalEntry {

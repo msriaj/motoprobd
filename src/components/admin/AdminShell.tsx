@@ -26,7 +26,10 @@ const SECTIONS: { title?: string; items: Item[] }[] = [
     { href: "/admin/purchases", label: "Purchases", icon: Truck, roles: M },
     { href: "/admin/suppliers", label: "Suppliers", icon: Factory, roles: M },
   ] },
-  { title: "Customers", items: [{ href: "/admin/customers", label: "Customers", icon: Users }] },
+  { title: "Customers", items: [
+    { href: "/admin/customers", label: "Customers", icon: Users },
+    { href: "/admin/dealers", label: "Dealers (wholesale)", icon: Store },
+  ] },
   { title: "Finance", items: [
     { href: "/admin/accounts", label: "Accounts", icon: Landmark, roles: M },
     { href: "/admin/expenses", label: "Expenses", icon: Wallet, roles: M },

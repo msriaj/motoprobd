@@ -24,7 +24,7 @@ export async function returnable(tx: Tx | typeof db, saleId: string) {
 
 const returnSchema = z.object({
   lines: z.array(z.object({ key: z.string(), qty: z.number().int().min(0).max(999) })),
-  refundMethod: z.enum([...REFUND_METHODS, "COD", "SSLCOMMERZ"]),
+  refundMethod: z.enum([...REFUND_METHODS, "COD", "SSLCOMMERZ", "CREDIT"]),
   reason: z.string().trim().min(3, "Write why the items came back").max(200),
   includeDelivery: z.boolean().default(false),
 });
@@ -39,6 +39,8 @@ export async function createReturn(tx: Tx, saleId: string, input: ReturnInput, u
   const data = returnSchema.parse(input);
   const { sale, lines } = await returnable(tx, saleId);
   if (sale.kind !== "SALE") throw new Error("This is already a credit note");
+  const dealer = data.refundMethod === "CREDIT" && sale.customerId ? await tx.customer.findUnique({ where: { id: sale.customerId } }) : null;
+  if (data.refundMethod === "CREDIT" && !dealer?.isDealer) throw new Error("Only a dealer's invoice can be returned to their account");
   const byKey = new Map(lines.map((l) => [l.key, l]));
   const picked = data.lines.filter((l) => l.qty > 0).map((l) => {
     const line = byKey.get(l.key);
@@ -65,6 +67,8 @@ export async function createReturn(tx: Tx, saleId: string, input: ReturnInput, u
     },
     include: { items: true },
   });
+  // Dealer: "CREDIT" lowers what they owe (credits Dealer dues via the CREDIT method account).
+  if (dealer) await tx.customer.update({ where: { id: dealer.id }, data: { balanceDue: { decrement: refund } } });
   // Unpaid COD cancelled → just reduces what the courier/customer owes; otherwise money goes out of the refund account.
   await postReturn(tx, credit, data.refundMethod === "COD" ? await acct(tx, "COD_REC") : await methodAccount(tx, data.refundMethod as PaymentMethod), userId);
   for (const p of picked) {

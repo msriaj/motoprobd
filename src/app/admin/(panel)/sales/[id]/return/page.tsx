@@ -42,6 +42,9 @@ export default async function ReturnPage({ params, searchParams }: { params: Pro
   const old = tooOld(sale.createdAt);
   const blocked = old && !MANAGERS.includes(user.role);
   const anyLeft = lines.some((l) => l.left > 0);
+  const dealer = sale.customerId ? await db.customer.findUnique({ where: { id: sale.customerId }, select: { isDealer: true } }) : null;
+  const isDealer = !!dealer?.isDealer;
+  const defMethod = isDealer && toNum(sale.dueAmount) > 0 ? "CREDIT" : REFUND_METHODS.includes(sale.paymentMethod as never) ? sale.paymentMethod : "CASH";
   const action = saveReturn.bind(null, id);
   return (
     <div className="mx-auto max-w-3xl">
@@ -63,7 +66,8 @@ export default async function ReturnPage({ params, searchParams }: { params: Pro
           <div className="card grid gap-3 sm:grid-cols-2">
             <div><label className="label">Reason</label><input className="input" name="reason" required minLength={3} maxLength={200} placeholder="e.g. wrong size, doesn't fit Pulsar 150, faulty" /></div>
             <div><label className="label">Refund by</label>
-              <select className="input" name="refundMethod" defaultValue={REFUND_METHODS.includes(sale.paymentMethod as never) ? sale.paymentMethod : "CASH"}>
+              <select className="input" name="refundMethod" defaultValue={defMethod}>
+                {isDealer && <option value="CREDIT">Take off dealer&apos;s due</option>}
                 {REFUND_METHODS.map((m) => <option key={m} value={m}>{m === "BKASH" ? "bKash" : m === "NAGAD" ? "Nagad" : m.charAt(0) + m.slice(1).toLowerCase()}</option>)}
               </select></div>
             {toNum(sale.deliveryCharge) > 0 && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="includeDelivery" /> Also refund the delivery charge ({taka(sale.deliveryCharge)})</label>}

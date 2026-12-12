@@ -32,6 +32,7 @@ export const CHART: Def[] = [
   { code: "1050", name: "Card payments (awaiting bank)", type: "ASSET", system: "CARD", isMoney: true, method: "CARD" },
   { code: "1060", name: "SSLCommerz (awaiting bank)", type: "ASSET", system: "SSL_CLEAR", isMoney: true, method: "SSLCOMMERZ" },
   { code: "1100", name: "COD with courier / due from customers", type: "ASSET", system: "COD_REC", isMoney: true, method: "COD" },
+  { code: "1110", name: "Dealer dues (credit sales)", type: "ASSET", system: "AR", method: "CREDIT" },
   { code: "1200", name: "Inventory (stock at cost)", type: "ASSET", system: "INVENTORY" },
   { code: "2010", name: "Supplier payables", type: "LIABILITY", system: "AP" },
   { code: "2020", name: "Customer advances (paid, not yet booked)", type: "LIABILITY", system: "ADVANCE" },
@@ -124,13 +125,14 @@ export async function post(tx: Tx, e: { source: string; refId?: string | null; m
 type SaleWithItems = Prisma.SaleGetPayload<{ include: { items: true } }>;
 const cost = (s: SaleWithItems) => r2(s.items.reduce((a, i) => a + Math.abs(i.qty) * toNum(i.cost), 0));
 
-/** Invoice: money (or receivable) in, revenue out, stock leaves at cost. */
+/** Invoice: money (or receivable) in, revenue out, stock leaves at cost. `s.dueAmount` of the total goes to the dealer's account (AR). */
 export async function postSale(tx: Tx, s: SaleWithItems, debitAccount: string, userId?: string | null) {
   const sub = toNum(s.subtotal), disc = toNum(s.discount), del = toNum(s.deliveryCharge), total = toNum(s.total), c = cost(s);
+  const due = r2(toNum(s.dueAmount ?? 0));
   return post(tx, {
     source: "SALE", refId: s.id, memo: `${s.invoiceNo} · ${s.customerName}`, date: s.createdAt, userId,
     lines: [
-      { account: debitAccount, debit: total }, { account: "DISCOUNT", debit: disc },
+      { account: debitAccount, debit: r2(total - due) }, { account: "AR", debit: due }, { account: "DISCOUNT", debit: disc },
       { account: "SALES", credit: sub }, { account: "DELIVERY", credit: del },
       { account: "COGS", debit: c }, { account: "INVENTORY", credit: c },
     ],

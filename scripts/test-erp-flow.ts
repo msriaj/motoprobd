@@ -14,6 +14,8 @@ import { changeStock } from "@/lib/services/stock";
 import { balances, ledgerPL, balanceSheet, acct } from "@/lib/services/ledger";
 import { profitAndLoss } from "@/lib/services/reports";
 import { toNum } from "@/lib/format";
+import { saveTier, saveDealer, receiveDealerPayment, dealerStatement } from "@/lib/services/dealers";
+import { dealerPrice } from "@/lib/wholesale";
 
 if (process.env.TEST_ERP !== "1" || process.env.NODE_ENV === "production") { console.log("Set TEST_ERP=1 (dev DB only)."); process.exit(0); }
 
@@ -157,6 +159,44 @@ async function main() {
   const inv2 = toNum((await db.$queryRaw<{ v: unknown }[]>`SELECT COALESCE(SUM(stock * "costPrice"),0) AS v FROM "Product"`)[0].v as number);
   ok(Math.abs((await bal("INVENTORY")) - inv2) < 0.05, `inventory in books ${await bal("INVENTORY")} = stock × cost ${inv2}`);
   ok((await balanceSheet(to())).balanced, "balance sheet still balances");
+
+  // 11. Wholesale: tier % off PROFIT, credit sale, limit, payment, return to account, statement
+  ok(dealerPrice(1000, 800, 25) === 950 && dealerPrice(1000, 800, 100) === 800 && dealerPrice(100, 120, 50) === 100 && dealerPrice(1000, 0, 40) === 1000, "dealer price: % off profit only, never below cost, retail when cost unknown");
+  const p2now = await db.product.findUniqueOrThrow({ where: { id: p2.id } });
+  const dp = dealerPrice(toNum(p2now.salePrice), toNum(p2now.costPrice), 25);
+  const D = Math.min(150, Math.floor(dp)); // part of the first invoice left on account (fills the limit exactly)
+  const tier = await saveTier(null, { name: "TEST tier", discountPct: 25 });
+  const arStart = await bal("AR");
+  const dl = await saveDealer(null, { name: "Karim", shopName: "TEST Motors", phone: "01999000111", tierId: tier.id, creditLimit: 300 + D, openingDue: 300 }, admin.id);
+  ok(toNum(dl.balanceDue) === 300 && await bal("AR") === arStart + 300, "opening due 300 owed and in dealer dues account");
+  const ws = await createPosSale({ items: [{ productId: p2.id, qty: 2 }], paymentMethod: "CASH", dealerId: dl.id, paidNow: dp * 2 - D }, cashier.id, "CASHIER");
+  const wsi = await db.saleItem.findFirstOrThrow({ where: { saleId: ws.id } });
+  ok(toNum(wsi.price) === dp && toNum(wsi.listPrice!) === toNum(p2now.salePrice) && ws.tierName === "TEST tier", `sold at dealer price ${dp} (retail ${toNum(p2now.salePrice)}, cost ${toNum(p2now.costPrice)})`);
+  ok(toNum(ws.dueAmount) === D && toNum((await db.customer.findUniqueOrThrow({ where: { id: dl.id } })).balanceDue) === 300 + D && await bal("AR") === arStart + 300 + D, `${D} put on account → owes ${300 + D} (at the limit)`);
+  await expectErr(createPosSale({ items: [{ productId: p2.id, qty: 1 }], paymentMethod: "CASH", dealerId: dl.id, paidNow: 0 }, cashier.id, "CASHIER"), /credit limit/, "cashier can't go over the limit");
+  await expectErr(createPosSale({ items: [{ productId: p2.id, qty: 1 }], paymentMethod: "CASH", dealerId: dl.id, paidNow: 0 }, admin.id, "ADMIN"), /Allow over limit/, "manager must tick allow-over-limit");
+  const ws2 = await createPosSale({ items: [{ productId: p2.id, qty: 1 }], paymentMethod: "CASH", dealerId: dl.id, paidNow: 0, allowOverLimit: true }, admin.id, "ADMIN");
+  ok(ws2.paymentMethod === "CREDIT" && toNum(ws2.dueAmount) === dp, "all-credit invoice is marked On account");
+  const cashB = await bal("CASH");
+  await receiveDealerPayment({ customerId: dl.id, amount: 200, accountId: cashId }, cashier.id);
+  ok(await bal("CASH") === cashB + 200, "dealer payment goes into cash");
+  const rl = await returnable(db, ws.id);
+  await db.$transaction((tx) => createReturn(tx, ws.id, { lines: [{ key: rl.lines[0].key, qty: 1 }], refundMethod: "CREDIT", reason: "wrong part", includeDelivery: false }, admin.id));
+  const owes = 300 + D + dp - 200 - dp;
+  const dNow = await db.customer.findUniqueOrThrow({ where: { id: dl.id } });
+  ok(toNum(dNow.balanceDue) === owes && await bal("AR") === arStart + owes, `after payment and return to account dealer owes ${owes}`);
+  const st = await dealerStatement(dl.id);
+  ok(st.closing === owes && st.rows.length === 5, `statement closing ${st.closing} matches (${st.rows.length} lines)`);
+  await saveDealer(dl.id, { name: "Karim", shopName: "TEST Motors", phone: "01999000111", tierId: tier.id, creditLimit: 300 + D, openingDue: 100 }, admin.id);
+  ok(toNum((await db.customer.findUniqueOrThrow({ where: { id: dl.id } })).balanceDue) === owes - 200 && await bal("AR") === arStart + owes - 200, "lowering opening due posts only the difference");
+  const walkin = await createPosSale({ items: [{ productId: p2.id, qty: 1 }], paymentMethod: "CASH" }, cashier.id);
+  const wl = await returnable(db, walkin.id);
+  await expectErr(db.$transaction((tx) => createReturn(tx, walkin.id, { lines: [{ key: wl.lines[0].key, qty: 1 }], refundMethod: "CREDIT", reason: "test", includeDelivery: false }, admin.id)), /Only a dealer/, "walk-in invoice can't be returned to an account");
+  const dues = toNum((await db.customer.aggregate({ where: { isDealer: true }, _sum: { balanceDue: true } }))._sum.balanceDue ?? 0);
+  ok(Math.abs(await bal("AR") - dues) < 0.01, `dealer dues in books ${await bal("AR")} = sum of what dealers owe ${dues}`);
+  ok((await balanceSheet(to())).balanced, "balance sheet still balances after wholesale");
+  const ub = await db.$queryRaw<{ n: bigint }[]>`SELECT COUNT(*) AS n FROM (SELECT "entryId" FROM "JournalLine" GROUP BY "entryId" HAVING SUM(debit) <> SUM(credit)) x`;
+  ok(Number(ub[0].n) === 0, "every journal entry still balances");
 
   console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
   process.exit(fails ? 1 : 0);

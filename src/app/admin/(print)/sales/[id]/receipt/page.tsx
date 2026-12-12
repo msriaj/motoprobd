@@ -11,7 +11,7 @@ export const metadata = { title: "Receipt" };
 
 // Credit notes store negative amounts; on paper they read as positive under a "REFUND" heading.
 const n = (v: number) => Math.round(Math.abs(v)).toLocaleString("en-IN");
-const METHOD: Record<string, string> = { CASH: "Cash", CARD: "Card", BKASH: "bKash", NAGAD: "Nagad", BANK: "Bank", COD: "Cash on delivery", SSLCOMMERZ: "Online" };
+const METHOD: Record<string, string> = { CASH: "Cash", CARD: "Card", BKASH: "bKash", NAGAD: "Nagad", BANK: "Bank", COD: "Cash on delivery", SSLCOMMERZ: "Online", CREDIT: "On account (due)" };
 
 /**
  * Thermal receipt for 80 mm roll printers (72 mm printable). Add ?w=58 for 58 mm printers (48 mm printable).
@@ -58,7 +58,9 @@ export default async function Receipt({ params, searchParams }: { params: Promis
         <Row l="Date" r={dt(s.createdAt)} />
         <Row l="Customer" r={s.customerName} />
         {s.customer?.phone && <Row l="Phone" r={s.customer.phone} />}
+        {(s.order?.address || s.customer?.address) && <div className="break-words">Address: {s.order?.address || s.customer?.address}</div>}
         {s.cashier && <Row l="Cashier" r={s.cashier.name} />}
+        {s.tierName && <Row l="Price" r={`Dealer · ${s.tierName}`} />}
         {rule}
         {s.items.map((i) => {
           const price = toNum(i.price);
@@ -77,6 +79,8 @@ export default async function Receipt({ params, searchParams }: { params: Promis
         <div className="flex justify-between text-[15px] font-black"><span>{s.kind === "RETURN" ? "REFUND TK" : "TOTAL TK"}</span><span className="tabular-nums">{n(total)}</span></div>
         <div className="mb-1 border-t border-black" />
         <Row l={s.kind === "RETURN" ? "Refunded by" : "Paid by"} r={METHOD[s.paymentMethod] ?? s.paymentMethod} />
+        {s.kind === "SALE" && toNum(s.dueAmount) > 0 && <><Row l="Paid now" r={n(total - toNum(s.dueAmount))} /><Row l="Due on this invoice" r={n(toNum(s.dueAmount))} b /></>}
+        {s.customer?.isDealer && <Row l="Your total due now" r={n(toNum(s.customer.balanceDue))} />}
         {s.kind === "RETURN" && s.reason && <div className="break-words">Reason: {s.reason}</div>}
         {paid > 0 && s.paymentMethod === "CASH" && <><Row l="Cash received" r={n(paid)} /><Row l="Change" r={n(Math.max(paid - total, 0))} b /></>}
         {rule}

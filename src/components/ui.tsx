@@ -64,7 +64,7 @@ export function Flash({ ok, err }: { ok?: string; err?: string }) {
   if (!ok && !err) return null;
   return (
     <div className={`mb-5 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm ${err ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
-      {err ? <TriangleAlert size={16} /> : <CircleCheck size={16} />}{err ?? ok}
+      {err ? <TriangleAlert size={16} /> : <CircleCheck size={16} />}{err || ok}
     </div>
   );
 }
