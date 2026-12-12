@@ -6,6 +6,9 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 /** viewportFit "cover" lets the phone buy bar sit above the iPhone home indicator (safe-area padding). */
+// Pages read live stock/prices from the database, so render on request (also lets the Docker image build without a DB).
+export const dynamic = "force-dynamic";
+
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" as const, themeColor: "#ffffff" };
 
 export const metadata: Metadata = {

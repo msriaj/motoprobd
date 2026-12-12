@@ -1,7 +1,7 @@
 import type { Tx } from "@/lib/db";
 
 /** Gapless, concurrency-safe document numbers, e.g. INV-000123. */
-export async function nextNumber(tx: Tx, key: "INV" | "ORD" | "PO"): Promise<string> {
+export async function nextNumber(tx: Tx, key: "INV" | "ORD" | "PO" | "RET" | "JV"): Promise<string> {
   const c = await tx.counter.upsert({
     where: { key },
     create: { key, value: 1 },

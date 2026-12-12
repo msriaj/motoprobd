@@ -8,12 +8,13 @@ import { PageHeader, Badge, Pager, Empty } from "@/components/ui";
 import { type SP, one } from "@/lib/flash";
 
 const PER = 40;
-const TABS: (OrderStatus | "")[] = ["", "PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"];
+const TABS: (OrderStatus | "")[] = ["", "PENDING", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED", "RETURNED"];
 
 export default async function Orders({ searchParams }: { searchParams: SP }) {
   await requireUser();
   const sp = await searchParams;
-  const status = one(sp.status) as OrderStatus | "";
+  const raw = one(sp.status) as OrderStatus;
+  const status: OrderStatus | "" = TABS.includes(raw) ? raw : ""; // ignore unknown ?status= values
   const q = one(sp.q);
   const page = Math.max(1, Number(one(sp.page)) || 1);
   const where: Prisma.OrderWhereInput = {

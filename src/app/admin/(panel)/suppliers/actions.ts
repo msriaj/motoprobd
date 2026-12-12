@@ -28,7 +28,8 @@ export async function recordSupplierPayment(supplierId: string, fd: FormData) {
   await requireUser(MANAGERS);
   let err = "";
   try {
-    await paySupplier({ supplierId, amount: Number(fd.get("amount")), method: String(fd.get("method")) as "CASH", note: String(fd.get("note") ?? "") });
+    const user = await requireUser(MANAGERS);
+    await paySupplier({ supplierId, amount: Number(fd.get("amount")), accountId: String(fd.get("accountId") ?? ""), note: String(fd.get("note") ?? "") }, user.id);
   } catch (e) { err = errMsg(e); }
   if (err) back(`/admin/suppliers/${supplierId}`, { err });
   back(`/admin/suppliers/${supplierId}`, { ok: "Payment recorded" });

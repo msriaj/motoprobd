@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { jsonLd as toJsonLd } from "@/lib/jsonld";
 import { db } from "@/lib/db";
 import { toNum } from "@/lib/format";
 import { SITE, tk } from "@/lib/site";
@@ -9,12 +10,11 @@ import { Breadcrumb, PageTitle, SectionTitle, SeeAll } from "@/components/shop/b
 import { BrandTile } from "@/components/shop/BrandLogo";
 import { Icon } from "@/components/shop/icons";
 
-export const revalidate = 60;
 
+// Keep these in line with what is actually in stock/catalogue (they link to category pages).
 const SLIDES: Slide[] = [
-  { eyebrow: "Service season", title: "Brake pads from TK 390", sub: "Front & rear pads and shoes for Pulsar, FZS, Hornet, Gixxer and more.", cta: "Shop brakes", href: "/shop?cat=brake-system", bg: "bg-gradient-to-r from-zinc-900 to-zinc-700 text-white", art: "brake-system" },
-  { eyebrow: "Keep it running", title: "Engine oil & lubricants", sub: "Motul, Shell Advance and more — genuine stock, fair prices.", cta: "Shop oil", href: "/shop?cat=oil-lubricants", bg: "bg-gradient-to-r from-amber-100 to-amber-50 text-zinc-900", art: "oil-lubricants" },
-  { eyebrow: "Ride safe", title: "Tubeless tyres with 1 year warranty", sub: "MRF & CEAT tyres for 150cc–160cc bikes. Fitting advice at our Uttara showroom.", cta: "Shop tyres", href: "/shop?cat=tyres-tubes", bg: "bg-gradient-to-r from-red-700 to-red-500 text-white", art: "tyres-tubes" },
+  { eyebrow: "Ride safe", title: "Helmets from MT, TORQ, AXXIS & ORIGINE", sub: "Full-face and modular helmets in every size — try them on at our Uttara showroom.", cta: "Shop helmets", href: "/shop?cat=helmets", bg: "bg-gradient-to-r from-zinc-900 to-zinc-700 text-white", art: "helmets" },
+  { eyebrow: "GPX spare parts", title: "Genuine GPX engine & body parts", sub: "Engine, electrical, lights and body panels for GPX bikes.", cta: "Shop GPX parts", href: "/shop?brand=GPX", bg: "bg-gradient-to-r from-red-700 to-red-500 text-white", art: "engine-parts" },
   { eyebrow: "Cash on delivery", title: "Parts delivered all over Bangladesh", sub: "Inside Dhaka TK 70 · Outside TK 130 · Free over TK 5,000.", cta: "Start shopping", href: "/shop", bg: "bg-gradient-to-r from-sky-100 to-slate-100 text-zinc-900", art: "bike" },
 ];
 
@@ -29,7 +29,7 @@ const BIKES = [
 
 export default async function Home() {
   const [cats, featured, byCat, topBrands] = await Promise.all([
-    db.category.findMany({ orderBy: { name: "asc" } }),
+    db.category.findMany({ where: { products: { some: { isActive: true } } }, orderBy: { name: "asc" } }), // empty categories are hidden
     db.product.findMany({ where: { isActive: true, featured: true }, include: { category: true }, take: 12, orderBy: { updatedAt: "desc" } }),
     db.category.findMany({
       orderBy: { name: "asc" },
@@ -57,7 +57,7 @@ export default async function Home() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }} />
       <Banner slides={SLIDES} />
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop" }]} />
       <PageTitle>Shop</PageTitle>
@@ -92,7 +92,7 @@ export default async function Home() {
       {hero && (
         <section className="mt-14 bg-[#e9eef1]">
           <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-12 md:grid-cols-2">
-            <div className="mx-auto w-full max-w-sm"><ProductImage p={hero} /></div>
+            <div className="mx-auto w-full max-w-sm"><ProductImage p={hero} sizes="(max-width: 640px) 80vw, 384px" priority /></div>
             <div>
               <div className="text-zinc-500">Featured Part</div>
               <h3 className="mt-2 text-2xl text-zinc-900">{hero.brand} {hero.name}</h3>

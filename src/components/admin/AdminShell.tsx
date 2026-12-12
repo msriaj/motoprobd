@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, ScanBarcode, ShoppingCart, Receipt, Package, FolderTree, Truck, Factory, Users, Wallet,
+  LayoutDashboard, ScanBarcode, ShoppingCart, Receipt, Package, FolderTree, Truck, Factory, Users, Wallet, Landmark,
   ChartColumn, UserCog, Store, Bell, Menu, LogOut, Plus, Search, X, BadgeCheck, type LucideIcon,
 } from "lucide-react";
 
@@ -27,6 +27,7 @@ const SECTIONS: { title?: string; items: Item[] }[] = [
   ] },
   { title: "Customers", items: [{ href: "/admin/customers", label: "Customers", icon: Users }] },
   { title: "Finance", items: [
+    { href: "/admin/accounts", label: "Accounts", icon: Landmark, roles: M },
     { href: "/admin/expenses", label: "Expenses", icon: Wallet, roles: M },
     { href: "/admin/reports", label: "Reports", icon: ChartColumn, roles: M },
   ] },

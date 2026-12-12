@@ -1,0 +1,147 @@
+/**
+ * End-to-end check of the ERP money/stock flows against the LOCAL database.
+ * It writes real records, so only run it on a dev DB you can restore:  TEST_ERP=1 npx tsx scripts/test-erp-flow.ts
+ */
+import { db } from "@/lib/db";
+import { createPurchase, receivePurchase } from "@/lib/services/purchases";
+import { createPosSale } from "@/lib/services/sales";
+import { createReturn, returnable } from "@/lib/services/returns";
+import { placeOrder, setOrderStatus, markOrderPaid } from "@/lib/services/orders";
+import { paySupplier } from "@/lib/services/purchases";
+import { createExpense } from "@/lib/services/expenses";
+import { transfer, ownerMoney, openingBalance } from "@/lib/services/money";
+import { changeStock } from "@/lib/services/stock";
+import { balances, ledgerPL, balanceSheet, acct } from "@/lib/services/ledger";
+import { profitAndLoss } from "@/lib/services/reports";
+import { toNum } from "@/lib/format";
+
+if (process.env.TEST_ERP !== "1" || process.env.NODE_ENV === "production") { console.log("Set TEST_ERP=1 (dev DB only)."); process.exit(0); }
+
+let fails = 0;
+const ok = (cond: boolean, msg: string) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) fails++; };
+const expectErr = async (p: Promise<unknown>, re: RegExp, msg: string) => {
+  try { await p; ok(false, `${msg} (no error)`); } catch (e) { ok(re.test(String((e as Error).message)), `${msg} → "${(e as Error).message}"`); }
+};
+const stock = async (id: string) => (await db.product.findUniqueOrThrow({ where: { id } })).stock;
+
+async function main() {
+  const admin = await db.user.findFirstOrThrow({ where: { role: "ADMIN" } });
+  const cashier = await db.user.findFirstOrThrow({ where: { role: "CASHIER" } });
+  const p = await db.product.findFirstOrThrow({ where: { isActive: true, sizes: "", sourceUrl: { not: null } }, orderBy: { salePrice: "asc" } });
+  const price = toNum(p.salePrice);
+  const from = new Date(Date.now() - 60_000), to = () => new Date(Date.now() + 60_000);
+  console.log(`Product: ${p.name} price ${price}, stock ${p.stock}, cost ${toNum(p.costPrice)}`);
+
+  // 1. Purchase 10 @ 60% of price → stock 10, cost set, supplier owes
+  const sup = await db.supplier.create({ data: { name: "TEST supplier" } });
+  const unit = Math.round(price * 0.6);
+  const po = await createPurchase({ supplierId: sup.id, items: [{ productId: p.id, qty: 10, unitCost: unit }] });
+  await receivePurchase(po.id, admin.id);
+  ok(await stock(p.id) === p.stock + 10, "purchase receive adds 10 to stock");
+  ok(toNum((await db.product.findUniqueOrThrow({ where: { id: p.id } })).costPrice) === unit, `average cost = ${unit} (was 0)`);
+  ok(toNum((await db.supplier.findUniqueOrThrow({ where: { id: sup.id } })).balanceDue) === unit * 10, "supplier balance due = 10 × cost");
+
+  // 2. Cashier discount rules
+  await expectErr(createPosSale({ items: [{ productId: p.id, qty: 2 }], discount: price * 0.5, discountReason: "friend", paymentMethod: "CASH" }, cashier.id, "CASHIER"), /at most 10%/, "cashier 50% discount refused");
+  await expectErr(createPosSale({ items: [{ productId: p.id, qty: 2 }], discount: 10, paymentMethod: "CASH" }, cashier.id, "CASHIER"), /reason/, "discount without reason refused");
+  const disc = Math.floor(price * 2 * 0.1);
+  const sale = await createPosSale({ items: [{ productId: p.id, qty: 2 }], discount: disc, discountReason: "regular mechanic", paymentMethod: "CASH" }, cashier.id, "CASHIER");
+  ok(await stock(p.id) === p.stock + 8, "POS sale of 2 deducts stock");
+  ok(sale.reason === "regular mechanic", "discount reason stored on invoice");
+
+  // 3. Partial return: 1 of 2 → refund = price − half the discount, stock +1, invoice kept
+  const ret = await db.$transaction((tx) => createReturn(tx, sale.id, { lines: [{ key: `${p.id}|${p.name}`, qty: 1 }], refundMethod: "CASH", reason: "wrong part", includeDelivery: false }, cashier.id));
+  ok(ret.invoiceNo.startsWith("RET-") && ret.kind === "RETURN", `credit note ${ret.invoiceNo} created`);
+  ok(Math.abs(toNum(ret.total) + (price - disc / 2)) < 0.01, `refund ${-toNum(ret.total)} = price − share of discount (${price - disc / 2})`);
+  ok(await stock(p.id) === p.stock + 9, "returned item back in stock");
+  ok(!!(await db.sale.findUnique({ where: { id: sale.id } })), "original invoice still exists");
+  ok((await returnable(db, sale.id)).lines[0].left === 1, "only 1 left returnable");
+  await expectErr(db.$transaction((tx) => createReturn(tx, sale.id, { lines: [{ key: `${p.id}|${p.name}`, qty: 2 }], refundMethod: "CASH", reason: "again", includeDelivery: false }, cashier.id)), /Only 1/, "can't return more than sold");
+
+  // 4. Online COD order: confirm → cancel creates credit note incl. delivery, stock back, invoice kept
+  const o = await placeOrder({ name: "Test Buyer", phone: "01700000999", address: "Road 1, Uttara", area: "INSIDE_DHAKA", note: "", paymentMethod: "COD", items: [{ productId: p.id, qty: 3 }] } as never);
+  await setOrderStatus(o.id, "CONFIRMED", admin.id);
+  ok(await stock(p.id) === p.stock + 6, "confirming online order deducts 3");
+  await setOrderStatus(o.id, "CANCELLED", admin.id, { reason: "customer changed mind" });
+  const oc = await db.order.findUniqueOrThrow({ where: { id: o.id }, include: { sale: { include: { returns: true } } } });
+  ok(await stock(p.id) === p.stock + 9, "cancel puts the 3 back");
+  ok(!!oc.sale && oc.sale.returns.length === 1 && toNum(oc.sale.returns[0].total) === -toNum(oc.total), "order invoice kept + full credit note (incl. delivery)");
+  ok(oc.paymentStatus === "UNPAID", "unpaid COD needs no refund");
+
+  // 5. Shipped order can't be "cancelled"; it comes back as RETURNED with courier loss
+  const o2 = await placeOrder({ name: "Test Buyer", phone: "01700000999", address: "Road 1, Uttara", area: "OUTSIDE_DHAKA", note: "", paymentMethod: "COD", items: [{ productId: p.id, qty: 1 }] } as never);
+  await setOrderStatus(o2.id, "CONFIRMED", admin.id); await setOrderStatus(o2.id, "SHIPPED", admin.id);
+  await expectErr(setOrderStatus(o2.id, "CANCELLED", admin.id), /Cannot move/, "shipped order can't be cancelled");
+  await setOrderStatus(o2.id, "RETURNED", admin.id, { courierLoss: 130 });
+  ok(await stock(p.id) === p.stock + 9, "returned parcel restocked");
+  ok(!!(await db.expense.findFirst({ where: { category: "Courier", amount: 130 } })), "courier loss booked as expense");
+
+  // 6. Paid order: cancelling needs a refund method → REFUNDED
+  const o3 = await placeOrder({ name: "Test Buyer", phone: "01700000999", address: "Road 1, Uttara", area: "INSIDE_DHAKA", note: "", paymentMethod: "SSLCOMMERZ", items: [{ productId: p.id, qty: 1 }] } as never);
+  const o3o = await db.order.findUniqueOrThrow({ where: { id: o3.id } });
+  await markOrderPaid(o3o.tranId!, "VAL-TEST", toNum(o3o.total)); // what the SSLCommerz callback does: pay + auto-confirm
+  ok((await db.order.findUniqueOrThrow({ where: { id: o3.id } })).status === "CONFIRMED", "paid online order auto-confirmed");
+  await expectErr(setOrderStatus(o3.id, "CANCELLED", admin.id), /refunded/, "paid order cancel without refund refused");
+  await setOrderStatus(o3.id, "CANCELLED", admin.id, { refundMethod: "BKASH" });
+  const o3b = await db.order.findUniqueOrThrow({ where: { id: o3.id } });
+  ok(o3b.paymentStatus === "REFUNDED" && o3b.refundMethod === "BKASH" && toNum(o3b.refundAmount ?? 0) === toNum(o3b.total), "refund recorded (bKash, full amount)");
+
+  // 7. Customer details not overwritten by someone else's checkout
+  const c = await db.customer.findUniqueOrThrow({ where: { phone: "01700000999" } });
+  ok(c.name === "Test Buyer", "first customer record kept");
+
+  // 8. Ledger + P&L consistency
+  const moves = await db.stockMovement.aggregate({ where: { productId: p.id }, _sum: { change: true } });
+  ok((moves._sum.change ?? 0) === await stock(p.id), "stock = sum of stock movements");
+  const pl = await profitAndLoss(from, to());
+  const expectedNet = (price * 2 - disc) - (price - disc / 2); // POS sale − partial return; online orders fully reversed
+  ok(Math.abs(pl.netSales - expectedNet) < 0.01, `P&L net sales ${pl.netSales} = ${expectedNet}`);
+  ok(Math.abs(pl.cogs - unit) < 0.01, `P&L cost of goods ${pl.cogs} = 1 unit × ${unit}`);
+  ok(pl.delivery === 0, "delivery reversed with the cancelled/returned orders");
+  ok(pl.invoices === 4, `invoices counted ${pl.invoices} (credit notes excluded)`);
+
+  // 9. Accounting: the ledger agrees with the operational data and always balances
+  const lpl = await ledgerPL(from, to());
+  ok(Math.abs(lpl.netSales - pl.netSales) < 0.01, `ledger net sales ${lpl.netSales} = report ${pl.netSales}`);
+  ok(Math.abs(lpl.cogs - pl.cogs) < 0.01, `ledger COGS ${lpl.cogs} = report ${pl.cogs}`);
+  ok(lpl.delivery === 0, "ledger delivery income reversed too");
+  const bal = async (k: string) => (await balances()).find((a) => a.system === k)!.balance;
+  const cashId = await acct(db, "CASH"), bankId = await acct(db, "BANK"), bkashId = await acct(db, "BKASH"), codId = await acct(db, "COD_REC");
+  ok(await bal("CASH") === Math.round((price * 2 - disc) - (price - disc / 2)), `cash = POS sale − cash refund (${await bal("CASH")})`);
+  ok(await bal("SSL_CLEAR") === toNum(o3o.total), "SSLCommerz holds the online payment");
+  ok(await bal("BKASH") === -toNum(o3o.total), "bKash paid out the refund");
+  ok(await bal("ADVANCE") === 0, "customer advances cleared");
+  ok(await bal("COD_REC") === -130, "courier owes us −130 (kept its fee for the returned parcel)");
+  ok(await bal("AP") === unit * 10, "payables = supplier due");
+
+  await openingBalance(cashId, 5000, admin.id);
+  await ownerMoney({ kind: "CAPITAL", accountId: bankId, amount: 20000 }, admin.id);
+  await paySupplier({ supplierId: sup.id, amount: unit * 4, accountId: bankId, note: "part" }, admin.id);
+  ok(toNum((await db.supplier.findUniqueOrThrow({ where: { id: sup.id } })).balanceDue) === unit * 6 && await bal("AP") === unit * 6, "supplier payment reduces due and payables");
+  await db.$transaction((tx) => createExpense(tx, { category: "Rent", amount: 1500, paidFromId: cashId, userId: admin.id }));
+  await expectErr(transfer({ fromId: cashId, toId: cashId, amount: 10 }, admin.id), /different/, "transfer to same account refused");
+  await transfer({ fromId: cashId, toId: bankId, amount: 1000, fee: 10 }, admin.id);
+  await transfer({ fromId: bankId, toId: codId, amount: 130 }, admin.id); // settle what the courier kept
+  await ownerMoney({ kind: "DRAWINGS", accountId: bkashId, amount: 200 }, admin.id);
+  await db.$transaction((tx) => changeStock(tx, { productId: p.id, change: -1, type: "ADJUSTMENT", note: "damaged", userId: admin.id }));
+  const cashNow = Math.round((price * 2 - disc) - (price - disc / 2)) + 5000 - 1500 - 1000;
+  ok(await bal("CASH") === cashNow, `cash book = ${cashNow}`);
+  ok(await bal("BANK") === 20000 - unit * 4 + 990 - 130, "bank = capital − supplier + deposit after fee − courier settlement");
+  ok(await bal("FEES") === 10 && await bal("SHRINK") === unit, "bank fee and damaged stock expensed");
+
+  const all = await balances();
+  const dr = all.reduce((s, a) => s + a.debit, 0), cr = all.reduce((s, a) => s + a.credit, 0);
+  ok(Math.abs(dr - cr) < 0.01, `trial balance: debits ${dr} = credits ${cr}`);
+  const inv = toNum((await db.$queryRaw<{ v: unknown }[]>`SELECT COALESCE(SUM(stock * "costPrice"),0) AS v FROM "Product"`)[0].v as number);
+  ok(Math.abs(all.find((a) => a.system === "INVENTORY")!.balance - inv) < 0.01, `inventory in books = stock × cost (${inv})`);
+  const bs = await balanceSheet(to());
+  ok(bs.balanced, `balance sheet balances: assets ${bs.totalAssets} = liabilities ${bs.totalLiabilities} + equity ${bs.totalEquity}`);
+  const l2 = await ledgerPL(from, to());
+  ok(Math.abs(l2.netProfit - (l2.grossProfit + l2.delivery + l2.otherIncome - l2.totalExpenses)) < 0.01 && l2.totalExpenses === 130 + 1500 + 10, `net profit ${l2.netProfit} after rent, courier, fees`);
+  const unbalanced = await db.$queryRaw<{ n: bigint }[]>`SELECT COUNT(*) AS n FROM (SELECT "entryId" FROM "JournalLine" GROUP BY "entryId" HAVING SUM(debit) <> SUM(credit)) x`;
+  ok(Number(unbalanced[0].n) === 0, "every journal entry balances on its own");
+
+  console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
+  process.exit(fails ? 1 : 0);
+}
+main();

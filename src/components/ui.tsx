@@ -41,7 +41,7 @@ export function Stat({ label, value, hint, tone, icon: Icon, children, foot }: {
 }
 
 const DOT: Record<string, string> = {
-  PENDING: "bg-amber-500", CONFIRMED: "bg-sky-500", SHIPPED: "bg-indigo-500", DELIVERED: "bg-emerald-500", CANCELLED: "bg-zinc-400",
+  PENDING: "bg-amber-500", CONFIRMED: "bg-sky-500", SHIPPED: "bg-indigo-500", DELIVERED: "bg-emerald-500", CANCELLED: "bg-zinc-400", RETURNED: "bg-rose-500",
   PAID: "bg-emerald-500", UNPAID: "bg-amber-500", FAILED: "bg-red-500", REFUNDED: "bg-zinc-400",
   ORDERED: "bg-amber-500", RECEIVED: "bg-emerald-500",
   POS: "bg-zinc-900", ONLINE: "bg-red-500",

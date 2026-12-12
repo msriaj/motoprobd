@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { profitAndLoss, lowStock, stockValuation, dailySales } from "@/lib/services/reports";
+import { profitAndLoss, lowStock, lowStockCount, stockValuation, dailySales } from "@/lib/services/reports";
 import { taka, dt, dhakaDayStart, dhakaMonthStart, toInputDate } from "@/lib/format";
 import { PageHeader, Stat, Badge, Flash, Avatar } from "@/components/ui";
 import { MiniBars, Progress, Sparkline, AreaChart, Donut } from "@/components/admin/charts";
@@ -33,7 +33,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const from60 = new Date(today.getTime() - 59 * DAY);
   const monthStart = dhakaMonthStart(now);
 
-  const [todayPL, yesterdayPL, monthPL, low, pendingOrders, recent, saleCount, valuation, dues, daily60, ordersMonth, deliveredMonth] = await Promise.all([
+  const [todayPL, yesterdayPL, monthPL, low, pendingOrders, recent, saleCount, valuation, dues, daily60, ordersMonth, deliveredMonth, lowCount, pendingCount] = await Promise.all([
     profitAndLoss(today, tomorrow),
     profitAndLoss(new Date(today.getTime() - DAY), today),
     profitAndLoss(monthStart, tomorrow),
@@ -46,6 +46,8 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
     dailySales(from60, tomorrow),
     db.order.count({ where: { createdAt: { gte: monthStart } } }),
     db.order.count({ where: { createdAt: { gte: monthStart }, status: "DELIVERED" } }),
+    lowStockCount(),
+    db.order.count({ where: { status: "PENDING" } }),
   ]);
 
   const prev30 = series(daily60, from60, 30);
@@ -72,11 +74,11 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
 
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <Stat label="Today's sales" value={taka(todaySales)} icon={Receipt}
-          foot={<>Yesterday <b className="text-zinc-800">{taka(ydaySales)}</b> · {todayPL.invoices} invoices today</>}>
+          foot={<>Yesterday <b className="text-zinc-800">{taka(ydaySales)}</b> · {todayPL.invoices} invoice{todayPL.invoices === 1 ? "" : "s"} today</>}>
           <MiniBars data={last7} />
           <div className="mt-2 flex justify-between text-[11px] text-zinc-400"><span>7 days ago</span><span>Today</span></div>
         </Stat>
-        <Stat label="Online orders" value={String(pendingOrders.length)} hint="Waiting for confirmation" icon={ShoppingCart} tone={pendingOrders.length ? "warn" : undefined}
+        <Stat label="Online orders" value={String(pendingCount)} hint="Waiting for confirmation" icon={ShoppingCart} tone={pendingCount ? "warn" : undefined}
           foot={<>{deliveredMonth} of {ordersMonth} orders delivered this month</>}>
           <Progress value={deliveredMonth} max={ordersMonth} />
           <div className="mt-3 flex justify-between text-xs"><span className="text-zinc-500">Delivered</span><b className="text-zinc-800">{ordersMonth ? Math.round((deliveredMonth / ordersMonth) * 100) : 0}%</b></div>
@@ -89,7 +91,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
         ) : (
           <Stat label="Invoices today" value={String(todayPL.invoices)} icon={Receipt} foot="Counter + online" />
         )}
-        <Stat label="Low stock" value={`${low.length} item${low.length === 1 ? "" : "s"}`} icon={TriangleAlert} tone={low.length ? "bad" : "good"}
+        <Stat label="Low stock" value={`${lowCount} item${lowCount === 1 ? "" : "s"}`} icon={TriangleAlert} tone={low.length ? "bad" : "good"}
           foot={isMgr ? <Link href="/admin/products?filter=low" className="hover:text-zinc-900">View all low-stock parts →</Link> : "Tell the manager to reorder"}>
           <div className="space-y-2">
             {low.slice(0, 3).map((p) => (

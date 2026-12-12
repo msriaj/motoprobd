@@ -10,7 +10,7 @@ const classRe = /className=(?:"([^"]*)"|\{`([^`]*)`\}|\{"([^"]*)"\})/g;
 const importRe = /from\s+["']@\/components\/(ui|admin\/[^"']+|PrintButton|PrintToolbar)["']|import\s+["'][^"']*admin\.css["']/g;
 
 const files = [];
-const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : /\.(tsx?|jsx?)$/.test(f) && files.push(p); } };
+const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(tsx?|jsx?)$/.test(f)) files.push(p); } };
 ROOTS.forEach(walk);
 
 const problems = [];

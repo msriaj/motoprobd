@@ -1,0 +1,9 @@
+# HTTPS certificates are issued automatically once motoprobd.com points at this server.
+motoprobd.com {
+	encode zstd gzip
+	reverse_proxy app:3000
+}
+
+www.motoprobd.com {
+	redir https://motoprobd.com{uri} permanent
+}

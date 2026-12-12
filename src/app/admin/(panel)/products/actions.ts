@@ -21,7 +21,7 @@ const productSchema = z.object({
   warrantyMonths: z.coerce.number().int().min(0).default(0),
   sizes: z.string().trim().default("").transform((v) => v.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean).join(", ")),
   reorderLevel: z.coerce.number().int().min(0),
-  imageUrl: z.string().trim().url("Image must be a URL").optional().or(z.literal("")).transform((v) => v || null),
+  imageUrl: z.string().trim().refine((v) => /^\/products\/[\w.-]+$/.test(v) || /^https:\/\/[^/]/.test(v), "Image must be a /products/… path or an https:// link").optional().or(z.literal("")).transform((v) => v || null),
   isActive: z.boolean(),
   featured: z.boolean(),
 });
@@ -64,10 +64,21 @@ export async function adjustStock(id: string, fd: FormData) {
   let err = "";
   try {
     const qty = Number(fd.get("qty"));
-    const dir = fd.get("direction") === "out" ? -1 : 1;
+    const direction = String(fd.get("direction"));
+    const dir = direction === "out" ? -1 : 1;
     const reason = String(fd.get("reason") || "Adjustment");
+    const unitCost = fd.get("unitCost") ? Number(fd.get("unitCost")) : null;
     if (!Number.isInteger(qty) || qty <= 0) throw new Error("Enter a whole number above 0");
-    await db.$transaction((tx) => changeStock(tx, { productId: id, change: dir * qty, type: "ADJUSTMENT", note: reason, userId: user.id }));
+    if (unitCost !== null && !(unitCost >= 0)) throw new Error("Cost must be 0 or more");
+    await db.$transaction(async (tx) => {
+      // Stock already owned before using MotoPro: set its cost first (weighted average) so it's valued in the books.
+      if (direction === "opening" && unitCost !== null) {
+        const p = await tx.product.findUniqueOrThrow({ where: { id } });
+        const old = Math.max(p.stock, 0);
+        await tx.product.update({ where: { id }, data: { costPrice: Math.round(((old * Number(p.costPrice) + qty * unitCost) / (old + qty)) * 100) / 100 } });
+      }
+      await changeStock(tx, { productId: id, change: dir * qty, type: direction === "opening" ? "OPENING" : "ADJUSTMENT", note: reason, userId: user.id });
+    });
   } catch (e) { err = errMsg(e); }
   if (err) back(`/admin/products/${id}`, { err });
   back(`/admin/products/${id}`, { ok: "Stock updated" });

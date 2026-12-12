@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import { jsonLd as toJsonLd } from "@/lib/jsonld";
 import Link from "next/link";
 import { brandByName } from "@/lib/brands";
 import { brandHref } from "@/components/shop/BrandLogo";
@@ -53,15 +54,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }} />
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: p.category.name, href: `/shop?cat=${p.category.slug}` }, { label: p.name }]} />
       <section className="mx-auto grid max-w-6xl gap-10 px-4 pb-12 pt-4 md:grid-cols-[2fr_3fr]">
         <div>
           <div className="relative bg-white">
             <WarrantyBadge months={p.warrantyMonths} big />
-            <ProductImage p={p} className="mx-auto max-w-sm" />
+            <ProductImage p={p} className="mx-auto max-w-sm" sizes="(max-width: 640px) 100vw, 384px" priority />
           </div>
-          <div className="mt-4 flex gap-2"><div className="h-16 w-16 border border-zinc-300 p-1"><ProductImage p={p} /></div></div>
+          <div className="mt-4 flex gap-2"><div className="h-16 w-16 border border-zinc-300 p-1"><ProductImage p={p} sizes="64px" /></div></div>
         </div>
         <div className="space-y-6">
           <div>

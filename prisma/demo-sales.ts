@@ -7,6 +7,7 @@ const db = new PrismaClient();
 const METHODS = ["CASH", "CASH", "CASH", "BKASH", "NAGAD", "CARD"] as const;
 
 async function main() {
+  if (process.env.SEED_DEMO !== "1" || process.env.NODE_ENV === "production") { console.log("Refusing: demo sales are for local demos only (set SEED_DEMO=1, never in production)."); return; }
   if (await db.sale.count({ where: { customerName: { startsWith: "Demo " } } })) { console.log("Demo sales already exist."); return; }
   const products = await db.product.findMany({ where: { isActive: true } });
   const cashier = await db.user.findFirst({ where: { role: "CASHIER" } });

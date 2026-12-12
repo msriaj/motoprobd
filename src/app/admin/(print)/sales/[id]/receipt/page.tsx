@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { dt, toNum } from "@/lib/format";
 import { SITE } from "@/lib/site";
 import { type SP, one } from "@/lib/flash";
@@ -7,7 +8,8 @@ import { PrintToolbar } from "@/components/PrintToolbar";
 
 export const metadata = { title: "Receipt" };
 
-const n = (v: number) => Math.round(v).toLocaleString("en-IN");
+// Credit notes store negative amounts; on paper they read as positive under a "REFUND" heading.
+const n = (v: number) => Math.round(Math.abs(v)).toLocaleString("en-IN");
 const METHOD: Record<string, string> = { CASH: "Cash", CARD: "Card", BKASH: "bKash", NAGAD: "Nagad", BANK: "Bank", COD: "Cash on delivery", SSLCOMMERZ: "Online" };
 
 /**
@@ -16,14 +18,15 @@ const METHOD: Record<string, string> = { CASH: "Cash", CARD: "Card", BKASH: "bKa
  */
 export default async function Receipt({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
+  await requireUser(); // pages must check on their own: a layout check can be skipped on client navigations
   const sp = await searchParams;
-  const s = await db.sale.findUnique({ where: { id }, include: { items: true, customer: true, cashier: true, order: true } });
+  const s = await db.sale.findUnique({ where: { id }, include: { items: true, customer: true, cashier: true, order: true, returnOf: true } });
   if (!s) notFound();
   const narrow = one(sp.w) === "58";
   const width = narrow ? "48mm" : "72mm";
   const total = toNum(s.total);
   const paid = Number(one(sp.paid)) || 0;
-  const qtyCount = s.items.reduce((a, i) => a + i.qty, 0);
+  const qtyCount = s.items.reduce((a, i) => a + Math.abs(i.qty), 0);
   const Row = ({ l, r, b }: { l: string; r: string; b?: boolean }) => (
     <div className={`flex justify-between gap-2 ${b ? "font-bold" : ""}`}><span>{l}</span><span className="tabular-nums">{r}</span></div>
   );
@@ -46,9 +49,10 @@ export default async function Receipt({ params, searchParams }: { params: Promis
           <div>{SITE.domain}</div>
         </div>
         {rule}
-        <div className="text-center font-bold">{s.channel === "ONLINE" ? "ONLINE ORDER RECEIPT" : "SALES RECEIPT"}</div>
+        <div className="text-center font-bold">{s.kind === "RETURN" ? "CREDIT NOTE / RETURN" : s.channel === "ONLINE" ? "ONLINE ORDER RECEIPT" : "SALES RECEIPT"}</div>
         <Row l="Invoice" r={s.invoiceNo} />
         {s.order && <Row l="Order" r={s.order.orderNo} />}
+        {s.returnOf && <Row l="Against" r={s.returnOf.invoiceNo} />}
         <Row l="Date" r={dt(s.createdAt)} />
         <Row l="Customer" r={s.customerName} />
         {s.customer?.phone && <Row l="Phone" r={s.customer.phone} />}
@@ -59,18 +63,19 @@ export default async function Receipt({ params, searchParams }: { params: Promis
           return (
             <div key={i.id} className="mb-1">
               <div className="break-words">{i.name}</div>
-              <Row l={`  ${i.qty} x ${n(price)}`} r={n(price * i.qty)} />
+              <Row l={`  ${Math.abs(i.qty)} x ${n(price)}`} r={n(price * i.qty)} />
             </div>
           );
         })}
         {rule}
         <Row l={`Subtotal (${qtyCount} item${qtyCount > 1 ? "s" : ""})`} r={n(toNum(s.subtotal))} />
-        {toNum(s.discount) > 0 && <Row l="Discount" r={`-${n(toNum(s.discount))}`} />}
-        {toNum(s.deliveryCharge) > 0 && <Row l="Delivery" r={n(toNum(s.deliveryCharge))} />}
+        {toNum(s.discount) !== 0 && <Row l={s.kind === "RETURN" ? "Less discount share" : "Discount"} r={`-${n(toNum(s.discount))}`} />}
+        {toNum(s.deliveryCharge) !== 0 && <Row l="Delivery" r={n(toNum(s.deliveryCharge))} />}
         <div className="my-1 border-t border-black" />
-        <div className="flex justify-between text-[15px] font-black"><span>TOTAL TK</span><span className="tabular-nums">{n(total)}</span></div>
+        <div className="flex justify-between text-[15px] font-black"><span>{s.kind === "RETURN" ? "REFUND TK" : "TOTAL TK"}</span><span className="tabular-nums">{n(total)}</span></div>
         <div className="mb-1 border-t border-black" />
-        <Row l="Paid by" r={METHOD[s.paymentMethod] ?? s.paymentMethod} />
+        <Row l={s.kind === "RETURN" ? "Refunded by" : "Paid by"} r={METHOD[s.paymentMethod] ?? s.paymentMethod} />
+        {s.kind === "RETURN" && s.reason && <div className="break-words">Reason: {s.reason}</div>}
         {paid > 0 && s.paymentMethod === "CASH" && <><Row l="Cash received" r={n(paid)} /><Row l="Change" r={n(Math.max(paid - total, 0))} b /></>}
         {rule}
         <div className="text-center">

@@ -43,6 +43,13 @@ enum OrderStatus {
   SHIPPED
   DELIVERED
   CANCELLED
+  RETURNED // parcel came back from the courier (stock restocked, credit note issued)
+}
+
+/// SALE = normal invoice. RETURN = credit note: negative amounts that reverse (part of) an earlier sale.
+enum SaleKind {
+  SALE
+  RETURN
 }
 
 enum PaymentStatus {
@@ -70,6 +77,7 @@ model User {
   sales          Sale[]
   movements      StockMovement[]
   expenses       Expense[]
+  journals       JournalEntry[]
 }
 
 model Category {
@@ -181,6 +189,9 @@ model SupplierPayment {
   supplier   Supplier      @relation(fields: [supplierId], references: [id])
   amount     Decimal       @db.Decimal(12, 2)
   method     PaymentMethod @default(CASH)
+  /// Money account the supplier was paid from.
+  accountId  String?
+  account    Account?      @relation(fields: [accountId], references: [id])
   note       String        @default("")
   createdAt  DateTime      @default(now())
 }
@@ -188,6 +199,13 @@ model SupplierPayment {
 model Sale {
   id            String        @id @default(cuid())
   invoiceNo     String        @unique
+  kind          SaleKind      @default(SALE)
+  /// For a RETURN: the invoice it reverses.
+  returnOfId    String?
+  returnOf      Sale?         @relation("SaleReturns", fields: [returnOfId], references: [id])
+  returns       Sale[]        @relation("SaleReturns")
+  /// SALE: why a discount was given. RETURN: why the items came back.
+  reason        String        @default("")
   channel       SaleChannel
   customerId    String?
   customer      Customer?     @relation(fields: [customerId], references: [id])
@@ -235,6 +253,9 @@ model Order {
   paymentMethod  PaymentMethod
   paymentStatus  PaymentStatus @default(UNPAID)
   status         OrderStatus   @default(PENDING)
+  refundAmount   Decimal?      @db.Decimal(12, 2)
+  refundMethod   String?
+  refundedAt     DateTime?
   tranId         String?       @unique
   valId          String?
   saleId         String?       @unique
@@ -260,6 +281,11 @@ model OrderItem {
 model Expense {
   id        String   @id @default(cuid())
   category  String
+  /// Expense account (one per category) and the money account it was paid from.
+  accountId String?
+  account   Account? @relation("ExpenseCategory", fields: [accountId], references: [id])
+  paidFromId String?
+  paidFrom  Account? @relation("ExpensePaidFrom", fields: [paidFromId], references: [id])
   amount    Decimal  @db.Decimal(12, 2)
   note      String   @default("")
   date      DateTime @default(now())
@@ -284,4 +310,65 @@ model Brand {
   featured  Boolean  @default(false)
   sortOrder Int      @default(100)
   createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Accounting: double-entry ledger. Every business transaction posts a balanced
+// JournalEntry (sum of debits = sum of credits) automatically; see src/lib/services/ledger.ts.
+// ---------------------------------------------------------------------------
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+model Account {
+  id        String         @id @default(cuid())
+  code      String         @unique
+  name      String
+  type      AccountType
+  /// Cash, bank, mobile wallets and clearing accounts that money can be paid from / moved between.
+  isMoney   Boolean        @default(false)
+  /// Sales paid by this method land in this account (one account per method).
+  method    PaymentMethod? @unique
+  /// Fixed key for accounts the app posts to automatically (e.g. INVENTORY, SALES, COGS).
+  system    String?        @unique
+  active    Boolean        @default(true)
+  createdAt DateTime       @default(now())
+  lines     JournalLine[]
+  expenses  Expense[]       @relation("ExpenseCategory")
+  paidFrom  Expense[]       @relation("ExpensePaidFrom")
+  supplierPayments SupplierPayment[]
+}
+
+model JournalEntry {
+  id        String        @id @default(cuid())
+  no        String        @unique
+  date      DateTime      @default(now())
+  memo      String        @default("")
+  /// SALE, RETURN, ORDER_PAYMENT, REFUND, PURCHASE, SUPPLIER_PAYMENT, EXPENSE, STOCK_ADJUSTMENT, OPENING_STOCK, TRANSFER, MANUAL
+  source    String
+  refId     String?
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id])
+  createdAt DateTime      @default(now())
+  lines     JournalLine[]
+
+  @@index([date])
+  @@index([source, refId])
+}
+
+model JournalLine {
+  id        String       @id @default(cuid())
+  entryId   String
+  entry     JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  accountId String
+  account   Account      @relation(fields: [accountId], references: [id])
+  debit     Decimal      @default(0) @db.Decimal(12, 2)
+  credit    Decimal      @default(0) @db.Decimal(12, 2)
+
+  @@index([accountId])
 }

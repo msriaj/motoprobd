@@ -1,5 +1,7 @@
 import type { MovementType } from "@prisma/client";
 import type { Tx } from "@/lib/db";
+import { toNum } from "@/lib/format";
+import { post } from "./ledger";
 
 export class StockError extends Error {}
 
@@ -29,5 +31,16 @@ export async function changeStock(
       refId: args.refId, note: args.note ?? "", userId: args.userId ?? null,
     },
   });
+  // Stock that appears/disappears outside a sale or purchase changes the books too (valued at average cost).
+  if (args.type === "OPENING" || args.type === "ADJUSTMENT") {
+    const prod = await tx.product.findUniqueOrThrow({ where: { id: productId }, select: { name: true, costPrice: true } });
+    const value = Math.abs(change) * toNum(prod.costPrice);
+    const other = args.type === "OPENING" ? "OPENING" : change < 0 ? "SHRINK" : "OTHER_INCOME";
+    await post(tx, {
+      source: args.type === "OPENING" ? "OPENING_STOCK" : "STOCK_ADJUSTMENT", refId: productId, userId: args.userId,
+      memo: `${change > 0 ? "+" : ""}${change} × ${prod.name}${args.note ? ` · ${args.note}` : ""}`,
+      lines: change > 0 ? [{ account: "INVENTORY", debit: value }, { account: other, credit: value }] : [{ account: other, debit: value }, { account: "INVENTORY", credit: value }],
+    });
+  }
   return p.stock;
 }

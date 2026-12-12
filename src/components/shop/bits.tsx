@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SITE } from "@/lib/site";
+import { jsonLd } from "@/lib/jsonld";
 import { Icon } from "./icons";
 
 export function Breadcrumb({ items }: { items: { label: string; href?: string }[] }) {
@@ -13,7 +14,7 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
           </li>
         ))}
       </ol>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
         "@context": "https://schema.org", "@type": "BreadcrumbList",
         itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.label, ...(it.href ? { item: `https://${SITE.domain}${it.href}` } : {}) })),
       }) }} />
@@ -82,6 +83,7 @@ const PILL: Record<string, [string, string]> = {
   SHIPPED: ["On the way", "bg-indigo-50 text-indigo-800 ring-indigo-200"],
   DELIVERED: ["Delivered", "bg-emerald-50 text-emerald-800 ring-emerald-200"],
   CANCELLED: ["Cancelled", "bg-zinc-100 text-zinc-600 ring-zinc-200"],
+  RETURNED: ["Returned", "bg-zinc-100 text-zinc-600 ring-zinc-200"],
   UNPAID: ["Payment due", "bg-zinc-50 text-zinc-700 ring-zinc-200"],
   PAID: ["Paid", "bg-emerald-50 text-emerald-800 ring-emerald-200"],
   FAILED: ["Payment failed", "bg-red-50 text-red-700 ring-red-200"],

@@ -11,9 +11,12 @@
     "db:seed": "prisma db seed",
     "postinstall": "prisma generate",
     "db:demo-sales": "tsx prisma/demo-sales.ts",
-    "db:import-speedoz": "tsx prisma/import-speedoz.ts",
+    "db:import-speedoz": "tsx prisma/import-speedoz.ts && node scripts/optimize-images.mjs",
     "db:import-brands": "tsx prisma/import-brands.ts",
-    "check:styles": "node scripts/check-styles.mjs"
+    "check:styles": "node scripts/check-styles.mjs",
+    "images": "node scripts/optimize-images.mjs",
+    "predev": "node scripts/optimize-images.mjs",
+    "prebuild": "node scripts/optimize-images.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

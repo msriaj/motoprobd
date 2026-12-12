@@ -7,11 +7,12 @@ import { submitSale } from "./actions";
 type P = { id: string; name: string; sku: string; barcode: string | null; brand: string; compatibleBikes: string; salePrice: number; stock: number };
 const tk = (n: number) => "৳" + n.toLocaleString("en-BD", { maximumFractionDigits: 2 });
 
-export function PosClient({ products }: { products: P[] }) {
+export function PosClient({ products, maxDiscountPct }: { products: P[]; maxDiscountPct: number | null }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
   const [discount, setDiscount] = useState(0);
+  const [discountReason, setDiscountReason] = useState("");
   const [method, setMethod] = useState<"CASH" | "CARD" | "BKASH" | "NAGAD" | "BANK">("CASH");
   const [cname, setCname] = useState("");
   const [phone, setPhone] = useState("");
@@ -63,7 +64,7 @@ export function PosClient({ products }: { products: P[] }) {
     start(async () => {
       const r = await submitSale({
         items: lines.map((l) => ({ productId: l.p.id, qty: l.qty })),
-        discount: disc, paymentMethod: method, customerName: cname || undefined, customerPhone: phone || "",
+        discount: disc, discountReason, paymentMethod: method, customerName: cname || undefined, customerPhone: phone || "",
       });
       if (!r.ok) { setError(r.error); return; }
       const paidQs = method === "CASH" && received > 0 ? `&paid=${received}` : "";
@@ -112,12 +113,13 @@ export function PosClient({ products }: { products: P[] }) {
         <div className="grid grid-cols-2 gap-2">
           <div><label className="label">Customer name</label><input className="input" value={cname} onChange={(e) => setCname(e.target.value)} placeholder="Walk-in" /></div>
           <div><label className="label">Phone (optional)</label><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" /></div>
-          <div><label className="label">Discount (৳)</label><input className="input" type="number" min={0} value={discount || ""} onChange={(e) => setDiscount(Number(e.target.value))} /></div>
+          <div><label className="label">Discount (৳){maxDiscountPct !== null && subtotal > 0 ? ` · max ${tk(Math.floor(subtotal * maxDiscountPct / 100))}` : ""}</label><input className="input" type="number" min={0} value={discount || ""} onChange={(e) => setDiscount(Number(e.target.value))} /></div>
           <div><label className="label">Payment</label>
             <select className="input" value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
               <option value="CASH">Cash</option><option value="BKASH">bKash</option><option value="NAGAD">Nagad</option><option value="CARD">Card</option><option value="BANK">Bank</option>
             </select></div>
         </div>
+        {disc > 0 && <div><label className="label">Discount reason</label><input className="input" value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} placeholder="e.g. regular mechanic, damaged box" maxLength={120} /></div>}
         <div className="space-y-1 text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{tk(subtotal)}</span></div>
           <div className="flex justify-between"><span>Discount</span><span>− {tk(disc)}</span></div>
@@ -141,7 +143,7 @@ export function PosClient({ products }: { products: P[] }) {
           </div>
         </div>
         <div className="flex gap-2">
-          <button type="button" className="btn-ghost" aria-label="Clear cart" onClick={() => { setCart({}); setDiscount(0); setCname(""); setPhone(""); setReceived(0); searchRef.current?.focus(); }}><Trash2 size={16} /> Clear</button>
+          <button type="button" className="btn-ghost" aria-label="Clear cart" onClick={() => { setCart({}); setDiscount(0); setDiscountReason(""); setCname(""); setPhone(""); setReceived(0); searchRef.current?.focus(); }}><Trash2 size={16} /> Clear</button>
           <button type="button" className="btn flex-1 py-3 text-base" disabled={!lines.length || pending} onClick={checkout}>
             <CircleCheck size={18} /> {pending ? "Saving…" : `Complete sale · ${tk(total)}`}
           </button>

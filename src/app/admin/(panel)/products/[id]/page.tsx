@@ -26,11 +26,12 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
         <div className="space-y-6">
           <form action={adjustStock.bind(null, p.id)} className="card space-y-3">
             <h2 className="font-semibold">Stock adjustment</h2>
-            <p className="text-xs text-zinc-500">For damage, loss or physical count correction. Use Purchases to receive new goods.</p>
+            <p className="text-xs text-zinc-500">Use Purchases to receive new goods. <b>Opening stock</b> = goods you already owned before MotoPro (enter what they cost you). Remove = damage or loss (booked as a stock loss expense).</p>
             <div className="flex gap-2">
-              <select className="input" name="direction"><option value="in">+ Add</option><option value="out">− Remove</option></select>
+              <select className="input" name="direction"><option value="opening">+ Opening stock</option><option value="in">+ Found / recount</option><option value="out">− Damaged / lost</option></select>
               <input className="input" name="qty" type="number" min="1" placeholder="Qty" required />
             </div>
+            <input className="input" name="unitCost" type="number" min="0" step="0.01" placeholder={`Cost per piece ৳ (opening only, now ${Number(p.costPrice)})`} />
             <input className="input" name="reason" placeholder="Reason (e.g. damaged, recount)" required />
             <button className="btn-dark w-full">Apply</button>
           </form>

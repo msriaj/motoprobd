@@ -9,7 +9,7 @@ const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").repla
 const schema = z.object({
   id: z.string().optional(),
   name: z.string().trim().min(1, "Brand name is required").max(60),
-  logoUrl: z.string().trim().max(300).refine((v) => !v || v.startsWith("/") || /^https:\/\//.test(v), "Logo must be a /brands/… path or an https:// link").optional(),
+  logoUrl: z.string().trim().max(300).refine((v) => !v || /^\/brands\/[\w.-]+$/.test(v) || /^https:\/\/[^/]/.test(v), "Logo must be a /brands/… path or an https:// link").optional(),
   featured: z.string().optional(),
   sortOrder: z.coerce.number().int().min(0).max(999).default(100),
 });

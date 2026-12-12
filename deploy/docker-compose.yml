@@ -1,0 +1,45 @@
+# Production stack: Postgres (private) + MotoPro app + Caddy (automatic HTTPS for motoprobd.com).
+# Run from /opt/motopro:  docker compose -f deploy/docker-compose.yml --env-file .env.production up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: motopro-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: motopro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: motopro
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U motopro"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: ..
+    image: motopro-app:latest
+    container_name: motopro-app
+    restart: unless-stopped
+    env_file: ../.env.production
+    environment:
+      DATABASE_URL: postgresql://motopro:${POSTGRES_PASSWORD}@db:5432/motopro?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: motopro-caddy
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+
+volumes:
+  pg:
+  caddy_data:
+  caddy_config:

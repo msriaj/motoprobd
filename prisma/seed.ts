@@ -78,6 +78,10 @@ async function main() {
     cats[slug] = c.id;
   }
 
+  // Sample products, suppliers and expenses are for local demos only: run with SEED_DEMO=1 to add them.
+  // A real install gets just staff accounts + categories (products come from the importers / admin).
+  if (process.env.SEED_DEMO !== "1") { console.log("Seed complete (no demo data; set SEED_DEMO=1 to add samples)."); return; }
+
   for (const [i, [sku, name, cat, brand, bikes, cost, price, stock, featured]] of PRODUCTS.entries()) {
     const exists = await prisma.product.findUnique({ where: { sku } });
     if (exists) continue;

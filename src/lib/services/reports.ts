@@ -5,12 +5,12 @@ import { toNum } from "@/lib/format";
 export async function profitAndLoss(from: Date, to: Date) {
   const range = { gte: from, lt: to };
   const [sales, cogsRow, expenses, byChannel, expenseByCat] = await Promise.all([
-    db.sale.aggregate({ where: { createdAt: range }, _sum: { subtotal: true, discount: true, deliveryCharge: true, total: true }, _count: true }),
+    db.sale.aggregate({ where: { createdAt: range }, _sum: { subtotal: true, discount: true, deliveryCharge: true, total: true } }),
     db.$queryRaw<{ cogs: Prisma.Decimal | null }[]>`
       SELECT SUM(si.qty * si.cost) AS cogs FROM "SaleItem" si JOIN "Sale" s ON s.id = si."saleId"
       WHERE s."createdAt" >= ${from} AND s."createdAt" < ${to}`,
     db.expense.aggregate({ where: { date: range }, _sum: { amount: true } }),
-    db.sale.groupBy({ by: ["channel"], where: { createdAt: range }, _sum: { total: true }, _count: true }),
+    db.sale.groupBy({ by: ["channel"], where: { createdAt: range }, _sum: { total: true }, _count: true }), // totals net of credit notes
     db.expense.groupBy({ by: ["category"], where: { date: range }, _sum: { amount: true }, orderBy: { _sum: { amount: "desc" } } }),
   ]);
   const netSales = toNum(sales._sum.subtotal) - toNum(sales._sum.discount);
@@ -19,7 +19,8 @@ export async function profitAndLoss(from: Date, to: Date) {
   const exp = toNum(expenses._sum.amount);
   const grossProfit = netSales - cogs;
   return {
-    invoices: sales._count,
+    invoices: await db.sale.count({ where: { createdAt: range, kind: "SALE" } }),
+    returns: toNum((await db.sale.aggregate({ where: { createdAt: range, kind: "RETURN" }, _sum: { total: true } }))._sum.total),
     grossSales: toNum(sales._sum.subtotal),
     discount: toNum(sales._sum.discount),
     netSales, cogs, grossProfit, delivery, expenses: exp,
@@ -58,4 +59,10 @@ export async function lowStock(limit = 50) {
   return db.$queryRaw<{ id: string; name: string; sku: string; stock: number; reorderLevel: number }[]>`
     SELECT id, name, sku, stock, "reorderLevel" FROM "Product"
     WHERE "isActive" = true AND stock <= "reorderLevel" ORDER BY stock ASC LIMIT ${limit}`;
+}
+
+/** Number of active products at or below their reorder level (the dashboard list itself is capped). */
+export async function lowStockCount() {
+  const r = await db.$queryRaw<{ n: bigint }[]>`SELECT COUNT(*) AS n FROM "Product" WHERE "isActive" = true AND stock <= "reorderLevel"`;
+  return Number(r[0]?.n ?? 0);
 }

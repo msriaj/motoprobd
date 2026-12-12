@@ -1,9 +1,12 @@
 "use server";
 import { OrderStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/auth";
+import { requireUser, MANAGERS } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { back, errMsg } from "@/lib/flash";
-import { setOrderStatus } from "@/lib/services/orders";
+import { setOrderStatus, needsManager } from "@/lib/services/orders";
+
+const DONE: Partial<Record<OrderStatus, string>> = { CANCELLED: "cancelled", RETURNED: "marked returned — stock is back and a credit note was issued" };
 
 export async function changeOrderStatus(id: string, fd: FormData) {
   const user = await requireUser();
@@ -11,9 +14,16 @@ export async function changeOrderStatus(id: string, fd: FormData) {
   let err = "";
   try {
     if (!Object.values(OrderStatus).includes(to)) throw new Error("Invalid status");
-    await setOrderStatus(id, to, user.id);
+    const o = await db.order.findUniqueOrThrow({ where: { id }, select: { status: true, paymentStatus: true } });
+    if (needsManager(o.status, to, o.paymentStatus === "PAID") && !MANAGERS.includes(user.role))
+      throw new Error("Only a manager can cancel a confirmed or paid order, or book a returned parcel.");
+    await setOrderStatus(id, to, user.id, {
+      refundMethod: String(fd.get("refundMethod") ?? "") || undefined,
+      courierLoss: Number(fd.get("courierLoss")) || 0,
+      reason: String(fd.get("reason") ?? ""),
+    });
   } catch (e) { err = errMsg(e); }
   if (err) back(`/admin/orders/${id}`, { err });
   revalidatePath("/admin/orders");
-  back(`/admin/orders/${id}`, { ok: `Order marked ${to.toLowerCase()}` });
+  back(`/admin/orders/${id}`, { ok: `Order ${DONE[to] ?? `marked ${to.toLowerCase()}`}` });
 }

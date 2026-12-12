@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 export async function submitSale(input: PosSaleInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const user = await requireUser();
   try {
-    const sale = await createPosSale(input, user.id);
+    const sale = await createPosSale(input, user.id, user.role);
     revalidatePath("/admin");
     return { ok: true, id: sale.id };
   } catch (e) {

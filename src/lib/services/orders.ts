@@ -1,9 +1,13 @@
 import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import type { OrderStatus } from "@prisma/client";
 import { db, type Tx } from "@/lib/db";
 import { toNum } from "@/lib/format";
 import { changeStock } from "./stock";
 import { nextNumber } from "./numbering";
+import { returnWholeSale, REFUND_METHODS } from "./returns";
+import { post, postSale, methodAccount, acct } from "./ledger";
+import { createExpense } from "./expenses";
 
 export const DELIVERY = { INSIDE_DHAKA: 70, OUTSIDE_DHAKA: 130 } as const;
 export const FREE_DELIVERY_OVER = 5000;
@@ -21,7 +25,7 @@ export const checkoutSchema = z.object({
   area: z.enum(["INSIDE_DHAKA", "OUTSIDE_DHAKA"]),
   note: z.string().trim().max(300).optional().default(""),
   paymentMethod: z.enum(["COD", "SSLCOMMERZ"]),
-  items: z.array(z.object({ productId: z.string().min(1), qty: z.number().int().positive().max(50), size: z.string().trim().max(10).optional() })).min(1, "Cart is empty"),
+  items: z.array(z.object({ productId: z.string().min(1), qty: z.number().int().positive().max(50), size: z.string().trim().max(10).optional() })).min(1, "Cart is empty").max(50, "Too many different items in one order"),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
@@ -43,14 +47,17 @@ export async function placeOrder(input: CheckoutInput) {
       const p = byId.get(i.productId)!;
       const sizes = p.sizes.split(",").map((s) => s.trim()).filter(Boolean);
       if (sizes.length && (!i.size || !sizes.includes(i.size))) throw new Error(`Please choose a size for "${p.name}"`);
+      if (!sizes.length && i.size) throw new Error(`"${p.name}" doesn't come in sizes`);
       return { productId: p.id, name: i.size ? `${p.name} (Size ${i.size})` : p.name, qty: i.qty, price: toNum(p.salePrice) };
     });
     const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
     const delivery = deliveryCharge(data.area, subtotal);
 
+    // Anyone can type any phone number at checkout, so never overwrite a saved customer's details;
+    // the order itself keeps the name/address typed for this delivery.
     const customer = await tx.customer.upsert({
       where: { phone: data.phone },
-      update: { name: data.name, address: data.address, ...(data.email ? { email: data.email } : {}) },
+      update: {},
       create: { phone: data.phone, name: data.name, address: data.address, email: data.email || null },
     });
     const orderNo = await nextNumber(tx, "ORD");
@@ -60,7 +67,7 @@ export async function placeOrder(input: CheckoutInput) {
         address: data.address, area: data.area, note: data.note ?? "",
         subtotal, deliveryCharge: delivery, total: subtotal + delivery,
         paymentMethod: data.paymentMethod,
-        tranId: data.paymentMethod === "SSLCOMMERZ" ? `${orderNo}-${Date.now()}` : null,
+        tranId: data.paymentMethod === "SSLCOMMERZ" ? randomUUID() : null, // random: callbacks can't be guessed
         items: { create: lines },
       },
     });
@@ -79,42 +86,57 @@ async function bookSale(tx: Tx, orderId: string, userId?: string | null) {
       paymentMethod: order.paymentMethod, cashierId: userId ?? null,
       items: { create: order.items.map((i) => ({ productId: i.productId, name: i.name, qty: i.qty, price: i.price, cost: i.product.costPrice })) },
     },
+    include: { items: true },
   });
+  // Paid online → uses up the customer's advance; COD/unpaid → money is due (with the courier until settled).
+  await postSale(tx, sale, order.paymentStatus === "PAID" ? "ADVANCE" : "COD_REC", userId);
   for (const i of order.items) {
     await changeStock(tx, { productId: i.productId, change: -i.qty, type: "ONLINE_ORDER", refId: order.id, note: order.orderNo, userId });
   }
   return tx.order.update({ where: { id: orderId }, data: { saleId: sale.id } });
 }
 
-/** Releases stock and removes the booked sale when a confirmed order is cancelled. */
-async function unbookSale(tx: Tx, orderId: string, userId?: string | null) {
-  const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true } });
-  if (!order.saleId) return;
-  for (const i of order.items) {
-    await changeStock(tx, { productId: i.productId, change: i.qty, type: "RETURN", refId: order.id, note: `${order.orderNo} cancelled`, userId });
-  }
-  const saleId = order.saleId;
-  await tx.order.update({ where: { id: orderId }, data: { saleId: null } });
-  await tx.sale.delete({ where: { id: saleId } });
-}
-
 const FLOW: Record<OrderStatus, OrderStatus[]> = {
   PENDING: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["SHIPPED", "CANCELLED"],
-  SHIPPED: ["DELIVERED", "CANCELLED"],
-  DELIVERED: [],
+  SHIPPED: ["DELIVERED", "RETURNED"], // a shipped parcel can't just be "cancelled": it's with the courier until it comes back
+  DELIVERED: [], // later returns go through the invoice's Return screen
   CANCELLED: [],
+  RETURNED: [],
 };
 export const nextStatuses = (s: OrderStatus) => FLOW[s];
 
-export async function setOrderStatus(orderId: string, to: OrderStatus, userId: string) {
+/** Moves that only a manager/admin may do (they reverse booked revenue or involve refunds). */
+export function needsManager(from: OrderStatus, to: OrderStatus, paid: boolean) {
+  return to === "RETURNED" || (to === "CANCELLED" && (from !== "PENDING" || paid));
+}
+
+export type StatusOpts = { refundMethod?: string; courierLoss?: number; reason?: string };
+
+export async function setOrderStatus(orderId: string, to: OrderStatus, userId: string, opts: StatusOpts = {}) {
   return db.$transaction(async (tx) => {
     const o = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
     if (!FLOW[o.status].includes(to)) throw new Error(`Cannot move order from ${o.status} to ${to}`);
     if (to === "CONFIRMED" || to === "SHIPPED" || to === "DELIVERED") await bookSale(tx, orderId, userId);
-    if (to === "CANCELLED") await unbookSale(tx, orderId, userId);
+
+    let refund: { refundAmount?: number; refundMethod?: string; refundedAt?: Date; paymentStatus?: "REFUNDED" } = {};
+    if (to === "CANCELLED" || to === "RETURNED") {
+      const paid = o.paymentStatus === "PAID";
+      if (paid && !REFUND_METHODS.includes(opts.refundMethod as (typeof REFUND_METHODS)[number]))
+        throw new Error("This order was paid. Choose how the money was refunded.");
+      const reason = (opts.reason?.trim() || (to === "RETURNED" ? "Parcel returned by courier" : "Order cancelled")).slice(0, 200);
+      // Booked orders get a credit note (stock back, revenue reversed on today's date). The invoice is kept.
+      if (o.saleId) await returnWholeSale(tx, o.saleId, { refundMethod: (paid ? opts.refundMethod : "COD") as "CASH", reason }, userId);
+      if (paid && !o.saleId) // paid but never booked: the money sits in Customer advances — pay it back
+        await post(tx, { source: "REFUND", refId: o.id, memo: `${o.orderNo} refund`, userId,
+          lines: [{ account: "ADVANCE", debit: toNum(o.total) }, { account: await methodAccount(tx, opts.refundMethod as "CASH"), credit: toNum(o.total) }] });
+      if (paid) refund = { refundAmount: toNum(o.total), refundMethod: opts.refundMethod, refundedAt: new Date(), paymentStatus: "REFUNDED" };
+      if (to === "RETURNED" && opts.courierLoss && opts.courierLoss > 0)
+        // the courier keeps its fee out of the COD money it owes us
+        await createExpense(tx, { category: "Courier", amount: opts.courierLoss, note: `Returned parcel ${o.orderNo}`, paidFromId: await acct(tx, "COD_REC"), userId });
+    }
     const paymentStatus = to === "DELIVERED" && o.paymentMethod === "COD" ? "PAID" : undefined;
-    return tx.order.update({ where: { id: orderId }, data: { status: to, ...(paymentStatus ? { paymentStatus } : {}) } });
+    return tx.order.update({ where: { id: orderId }, data: { status: to, ...(paymentStatus ? { paymentStatus } : {}), ...refund } });
   });
 }
 
@@ -123,8 +145,12 @@ export async function markOrderPaid(tranId: string, valId: string, amount: numbe
   const o = await db.order.findUnique({ where: { tranId } });
   if (!o) throw new Error("Order not found");
   if (Math.abs(toNum(o.total) - amount) > 0.01) throw new Error("Paid amount does not match order total");
-  // Step 1: record the payment on its own, so money received is never lost.
-  await db.order.updateMany({ where: { id: o.id, paymentStatus: { not: "PAID" } }, data: { paymentStatus: "PAID", valId } });
+  // Step 1: record the payment on its own, so money received is never lost (Dr SSLCommerz / Cr Customer advances).
+  await db.$transaction(async (tx) => {
+    const r = await tx.order.updateMany({ where: { id: o.id, paymentStatus: { not: "PAID" } }, data: { paymentStatus: "PAID", valId } });
+    if (r.count === 1) await post(tx, { source: "ORDER_PAYMENT", refId: o.id, memo: `${o.orderNo} paid online (${valId})`,
+      lines: [{ account: "SSL_CLEAR", debit: toNum(o.total) }, { account: "ADVANCE", credit: toNum(o.total) }] });
+  });
   // Step 2: auto-confirm. If stock ran out meanwhile, it stays PENDING + PAID for staff to handle.
   try {
     await db.$transaction(async (tx) => {

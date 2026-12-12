@@ -50,7 +50,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
   const [items, count, cats, brands] = await Promise.all([
     db.product.findMany({ where, include: { category: true }, orderBy, skip: (page - 1) * PER, take: PER }),
     db.product.count({ where }),
-    db.category.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true } }),
+    db.category.findMany({ where: { products: { some: { isActive: true } } }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
     db.product.findMany({ where: { isActive: true }, distinct: ["brand"], select: { brand: true }, orderBy: { brand: "asc" } }),
   ]);
   const active = cats.find((c) => c.slug === cat);

@@ -23,9 +23,13 @@ export async function requireUser(roles?: Role[]): Promise<SessionUser> {
   return u;
 }
 
+// Compared against when the email doesn't exist, so a wrong email takes as long as a wrong password.
+const DUMMY_HASH = bcrypt.hashSync("motopro-timing-guard", 10);
+
 export async function login(email: string, password: string): Promise<boolean> {
   const u = await db.user.findUnique({ where: { email: email.trim().toLowerCase() } });
-  if (!u || !u.active || !(await bcrypt.compare(password, u.passwordHash))) return false;
+  const ok = await bcrypt.compare(password, u?.passwordHash ?? DUMMY_HASH);
+  if (!u || !u.active || !ok) return false;
   const token = await signSession({ id: u.id, name: u.name, email: u.email, role: u.role });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 12 * 3600,

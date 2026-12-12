@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import { type SP, one } from "@/lib/flash";
 import { PrintToolbar } from "@/components/PrintToolbar";
 import { PackingSlip } from "@/components/admin/PackingSlip";
@@ -9,6 +10,7 @@ const ALLOWED: OrderStatus[] = ["PENDING", "CONFIRMED", "SHIPPED"];
 
 /** Batch print: one packing slip per page for every order in a status (default: CONFIRMED = ready to pack). */
 export default async function Slips({ searchParams }: { searchParams: SP }) {
+  await requireUser(); // pages must check on their own: a layout check can be skipped on client navigations
   const sp = await searchParams;
   const status = (ALLOWED.includes(one(sp.status) as OrderStatus) ? one(sp.status) : "CONFIRMED") as OrderStatus;
   const orders = await db.order.findMany({

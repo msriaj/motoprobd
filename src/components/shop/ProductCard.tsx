@@ -18,10 +18,24 @@ export function WarrantyBadge({ months, big }: { months: number; big?: boolean }
   );
 }
 
-export function ProductImage({ p, className = "" }: { p: P; className?: string }) {
+/** Local photos (/products/x.png) have small WebP copies made by scripts/optimize-images.mjs. */
+function variants(url: string) {
+  const m = /^\/products\/([^/]+)\.(png|jpe?g|webp)$/i.exec(url);
+  if (!m) return null;
+  return { small: `/products/w400/${m[1]}.webp`, srcSet: `/products/w400/${m[1]}.webp 400w, /products/w800/${m[1]}.webp 800w` };
+}
+
+/**
+ * `sizes` tells the phone how wide the image shows, so it downloads the 400px or 800px copy.
+ * Only the main product photo / hero is `priority` (loads first); everything else waits until scrolled near.
+ */
+export function ProductImage({ p, className = "", sizes = "(max-width: 640px) 50vw, 240px", priority = false }: { p: P; className?: string; sizes?: string; priority?: boolean }) {
+  const v = p.imageUrl ? variants(p.imageUrl) : null;
   return p.imageUrl
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={p.imageUrl} alt={p.name} className={`aspect-square w-full object-contain ${className}`} />
+    ? <img src={v?.small ?? p.imageUrl} srcSet={v?.srcSet} sizes={v ? sizes : undefined} alt={p.name} width={400} height={400}
+        loading={priority ? "eager" : "lazy"} decoding="async" fetchPriority={priority ? "high" : "auto"}
+        className={`aspect-square h-auto w-full object-contain ${className}`} />
     : <div className={`flex aspect-square w-full items-center justify-center text-zinc-400 ${className}`}><Icon name={p.category.slug} className="h-1/2 w-1/2" /></div>;
 }
 

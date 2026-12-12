@@ -1,22 +1,24 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireUser, MANAGERS } from "@/lib/auth";
 import { taka, dt, toNum } from "@/lib/format";
-import { nextStatuses } from "@/lib/services/orders";
+import { nextStatuses, needsManager } from "@/lib/services/orders";
+import { REFUND_METHODS } from "@/lib/services/returns";
 import { PageHeader, Badge, Flash } from "@/components/ui";
 import { type SP, one } from "@/lib/flash";
 import { changeOrderStatus } from "../actions";
 
-import { CircleCheck, Truck, PackageCheck, CircleX, Phone, MapPin, Receipt, Printer, type LucideIcon } from "lucide-react";
+import { CircleCheck, Truck, PackageCheck, CircleX, Phone, MapPin, Receipt, Printer, Undo2, type LucideIcon } from "lucide-react";
 
-const LABEL: Record<string, [string, LucideIcon]> = { CONFIRMED: ["Confirm (deduct stock)", CircleCheck], SHIPPED: ["Mark shipped", Truck], DELIVERED: ["Mark delivered", PackageCheck], CANCELLED: ["Cancel order", CircleX] };
+const LABEL: Record<string, [string, LucideIcon]> = { CONFIRMED: ["Confirm (deduct stock)", CircleCheck], SHIPPED: ["Mark shipped", Truck], DELIVERED: ["Mark delivered", PackageCheck], CANCELLED: ["Cancel order", CircleX], RETURNED: ["Parcel came back", Undo2] };
 
 export default async function OrderDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
-  await requireUser();
+  const user = await requireUser();
+  const isMgr = MANAGERS.includes(user.role);
   const { id } = await params;
   const sp = await searchParams;
-  const o = await db.order.findUnique({ where: { id }, include: { items: { include: { product: { select: { stock: true, sku: true } } } }, sale: true } });
+  const o = await db.order.findUnique({ where: { id }, include: { items: { include: { product: { select: { stock: true, sku: true } } } }, sale: { include: { returns: true } } } });
   if (!o) notFound();
   const action = changeOrderStatus.bind(null, o.id);
   const unpaidOnline = o.paymentMethod === "SSLCOMMERZ" && o.paymentStatus !== "PAID";
@@ -47,13 +49,41 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
           </div>
           <div className="card space-y-2">
             <h2 className="font-semibold">Update status</h2>
-            {nextStatuses(o.status).map((s) => (
+            {nextStatuses(o.status).filter((s) => s !== "CANCELLED" && s !== "RETURNED").map((s) => (
               <form key={s} action={action}><input type="hidden" name="to" value={s} />
-                <button className={`${s === "CANCELLED" ? "btn-danger" : "btn"} w-full`}>{(() => { const [l, I] = LABEL[s]; return <><I size={16} /> {l}</>; })()}</button></form>
+                <button className="btn w-full">{(() => { const [l, I] = LABEL[s]; return <><I size={16} /> {l}</>; })()}</button></form>
             ))}
+            {nextStatuses(o.status).filter((s) => s === "CANCELLED" || s === "RETURNED").map((s) => {
+              const paid = o.paymentStatus === "PAID";
+              if (needsManager(o.status, s, paid) && !isMgr) return <p key={s} className="text-xs text-zinc-500">Ask a manager to {s === "RETURNED" ? "book a returned parcel" : "cancel this order"}.</p>;
+              const [l, I] = LABEL[s];
+              return (
+                <details key={s} className="rounded-lg border border-zinc-200 p-3 text-sm">
+                  <summary className="cursor-pointer font-medium text-red-700">{l}…</summary>
+                  <form action={action} className="mt-3 space-y-2">
+                    <input type="hidden" name="to" value={s} />
+                    <p className="text-xs text-zinc-500">{o.saleId
+                      ? "Stock goes back and a credit note reverses the invoice on today's date. The invoice itself is kept."
+                      : "Nothing was booked yet, so no stock or invoice changes."}</p>
+                    <input className="input" name="reason" placeholder={s === "RETURNED" ? "Why (e.g. customer refused, wrong address)" : "Why is it cancelled?"} maxLength={200} />
+                    {paid && (
+                      <div><label className="label">Customer paid {taka(o.total)} — refunded by</label>
+                        <select className="input" name="refundMethod" required defaultValue="">
+                          <option value="" disabled>Choose refund method</option>
+                          {REFUND_METHODS.map((m) => <option key={m} value={m}>{m === "BKASH" ? "bKash" : m === "NAGAD" ? "Nagad" : m.charAt(0) + m.slice(1).toLowerCase()}</option>)}
+                        </select></div>
+                    )}
+                    {s === "RETURNED" && <div><label className="label">Courier charge lost (৳, optional)</label><input className="input" name="courierLoss" type="number" min={0} step="1" placeholder="0" /></div>}
+                    <button className="btn-danger w-full"><I size={16} /> Confirm: {l.toLowerCase()}</button>
+                  </form>
+                </details>
+              );
+            })}
             {!nextStatuses(o.status).length && <p className="text-sm text-zinc-500">This order is closed.</p>}
             <Link className="btn-ghost w-full" href={`/admin/orders/${o.id}/slip?print=1`}><Printer size={16} /> Print packing slip</Link>
             {o.sale && <Link className="btn-ghost w-full" href={`/admin/sales/${o.sale.id}`}><Receipt size={16} /> Invoice {o.sale.invoiceNo}</Link>}
+            {o.sale?.returns.map((r) => <Link key={r.id} className="btn-ghost w-full" href={`/admin/sales/${r.id}`}><Undo2 size={16} /> Credit note {r.invoiceNo}</Link>)}
+            {o.refundedAt && <p className="rounded bg-zinc-50 p-2 text-xs text-zinc-600">Refunded {taka(o.refundAmount ?? 0)} by {o.refundMethod} on {dt(o.refundedAt)}</p>}
           </div>
         </div>
       </div>

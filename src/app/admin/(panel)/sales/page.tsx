@@ -21,15 +21,16 @@ export default async function Sales({ searchParams }: { searchParams: SP }) {
     ...(channel === "POS" || channel === "ONLINE" ? { channel } : {}),
     ...(q ? { OR: [{ invoiceNo: { contains: q, mode: "insensitive" } }, { customerName: { contains: q, mode: "insensitive" } }] } : {}),
   };
-  const [sales, count, sum] = await Promise.all([
+  const [sales, rows, count, sum] = await Promise.all([
     db.sale.findMany({ where, orderBy: { createdAt: "desc" }, include: { cashier: true }, skip: (page - 1) * PER, take: PER }),
-    db.sale.count({ where }),
+    db.sale.count({ where }), // rows incl. credit notes (for paging)
+    db.sale.count({ where: { ...where, kind: "SALE" } }),
     db.sale.aggregate({ where, _sum: { total: true } }),
   ]);
   const qs = new URLSearchParams({ from: toInputDate(from), to: one(sp.to), channel, q }).toString();
   return (
     <>
-      <PageHeader title="Sales & invoices" sub={`${count} invoices · ${taka(sum._sum.total)}`} />
+      <PageHeader title="Sales & invoices" sub={`${count} invoices · ${taka(sum._sum.total)} after returns`} />
       <form className="mb-4 flex flex-wrap items-end gap-2">
         <div><label className="label">From</label><input className="input" type="date" name="from" defaultValue={toInputDate(from)} /></div>
         <div><label className="label">To</label><input className="input" type="date" name="to" defaultValue={one(sp.to)} /></div>
@@ -40,12 +41,12 @@ export default async function Sales({ searchParams }: { searchParams: SP }) {
       {sales.length ? (
         <div className="card overflow-x-auto p-0"><table className="tbl"><thead><tr><th>Invoice</th><th>Date</th><th>Channel</th><th>Customer</th><th>Payment</th><th>By</th><th className="text-right">Total</th></tr></thead><tbody>
           {sales.map((s) => (
-            <tr key={s.id}><td><Link className="font-medium text-zinc-900 underline-offset-2 hover:underline" href={`/admin/sales/${s.id}`}>{s.invoiceNo}</Link></td><td>{dt(s.createdAt)}</td><td><Badge v={s.channel} /></td>
-              <td>{s.customerName}</td><td>{s.paymentMethod}</td><td className="text-xs">{s.cashier?.name ?? "—"}</td><td className="text-right font-semibold">{taka(s.total)}</td></tr>
+            <tr key={s.id}><td><Link className="font-medium text-zinc-900 underline-offset-2 hover:underline" href={`/admin/sales/${s.id}`}>{s.invoiceNo}</Link>{s.kind === "RETURN" && <span className="ml-1.5 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">Return</span>}</td><td>{dt(s.createdAt)}</td><td><Badge v={s.channel} /></td>
+              <td>{s.customerName}</td><td>{s.paymentMethod}</td><td className="text-xs">{s.cashier?.name ?? "—"}</td><td className={`text-right font-semibold ${s.kind === "RETURN" ? "text-rose-700" : ""}`}>{taka(s.total)}</td></tr>
           ))}
         </tbody></table></div>
       ) : <Empty>No sales in this period.</Empty>}
-      <Pager total={count} per={PER} page={page} pages={Math.ceil(count / PER)} base={`/admin/sales?${qs}`} />
+      <Pager total={rows} per={PER} page={page} pages={Math.ceil(rows / PER)} base={`/admin/sales?${qs}`} />
     </>
   );
 }
