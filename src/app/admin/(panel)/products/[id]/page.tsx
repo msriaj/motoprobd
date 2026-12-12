@@ -5,6 +5,7 @@ import { dt, taka } from "@/lib/format";
 import { PageHeader, Flash, Badge } from "@/components/ui";
 import { type SP, one } from "@/lib/flash";
 import { ProductForm } from "../ProductForm";
+import { getSite } from "@/lib/cms";
 import { updateProduct, adjustStock } from "../actions";
 
 export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
@@ -22,7 +23,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
       <PageHeader title={p.name} sub={`${p.sku} · in stock: ${p.stock} · value ${taka(Number(p.costPrice) * p.stock)}`} />
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2"><ProductForm action={updateProduct.bind(null, p.id)} categories={cats.map((c) => ({ id: c.id, name: c.name }))} brands={(await db.brand.findMany({ orderBy: { name: "asc" }, select: { name: true } })).map((b) => b.name)} p={{ ...p, costPrice: Number(p.costPrice), salePrice: Number(p.salePrice), comparePrice: p.comparePrice ? Number(p.comparePrice) : null }} /></div>
+        <div className="lg:col-span-2"><ProductForm siteName={(await getSite()).name} action={updateProduct.bind(null, p.id)} categories={cats.map((c) => ({ id: c.id, name: c.name }))} brands={(await db.brand.findMany({ orderBy: { name: "asc" }, select: { name: true } })).map((b) => b.name)} p={{ ...p, costPrice: Number(p.costPrice), salePrice: Number(p.salePrice), comparePrice: p.comparePrice ? Number(p.comparePrice) : null }} /></div>
         <div className="space-y-6">
           <form action={adjustStock.bind(null, p.id)} className="card space-y-3">
             <h2 className="font-semibold">Stock adjustment</h2>

@@ -58,3 +58,24 @@ export async function saveProductPhoto(file: FormDataEntryValue | null, sku: str
   ]);
   return `/uploads/${base}`;
 }
+
+/**
+ * Favicon upload: an .ico is kept as is; any other image is made square (transparent padding) as a 512×512 PNG,
+ * which browsers and phones (home-screen icon) scale down well.
+ */
+export async function saveFavicon(fd: FormData, current: string | null): Promise<string | null> {
+  if (fd.get("faviconUrl_remove") === "on") return null;
+  const file = fd.get("faviconUrl_file");
+  if (!file || typeof file === "string" || file.size === 0) return current;
+  if (file.type === "image/x-icon" || file.type === "image/vnd.microsoft.icon") return saveUpload(file, "favicon");
+  if (file.size > MAX) throw new Error("Favicon image must be under 3 MB");
+  const sharp = (await import("sharp")).default;
+  const buf = Buffer.from(await file.arrayBuffer());
+  let meta;
+  try { meta = await sharp(buf).metadata(); } catch { throw new Error("Favicon must be a PNG, JPG, WebP or ICO image"); }
+  if (!meta.width || !meta.height || meta.format === "svg") throw new Error("Favicon must be a PNG, JPG, WebP or ICO image");
+  const name = `favicon-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}.png`;
+  await mkdir(UPLOAD_DIR, { recursive: true });
+  await sharp(buf).rotate().resize(512, 512, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toFile(path.join(UPLOAD_DIR, name));
+  return `/uploads/${name}`;
+}

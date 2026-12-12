@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { toNum } from "@/lib/format";
 import { tk } from "@/lib/site";
 import { getSite } from "@/lib/cms";
+import { autoProduct, metaTitle } from "@/lib/seo";
 import { ProductCard, ProductImage, Price, WarrantyBadge } from "@/components/shop/ProductCard";
 import { ProductRow } from "@/components/shop/ProductRow";
 import { AddToCart } from "@/components/shop/cart";
@@ -19,12 +20,17 @@ import { Breadcrumb, SectionTitle } from "@/components/shop/bits";
 const getProduct = cache((slug: string) => db.product.findFirst({ where: { slug, isActive: true }, include: { category: true } }));
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const p = await getProduct((await params).slug);
+  const [p, site] = await Promise.all([getProduct((await params).slug), getSite()]);
   if (!p) return {};
+  const auto = autoProduct({ ...p, salePrice: toNum(p.salePrice) }, site.name);
+  const description = p.metaDescription || auto.description;
+  const ogTitle = p.metaTitle || `${auto.title} | ${site.name}`;
+  const images = p.imageUrl ? [{ url: p.imageUrl, alt: p.name }] : undefined;
   return {
-    title: `${p.brand} ${p.name} price in Bangladesh`,
-    description: `${p.name} for ${p.compatibleBikes}. Price ${tk(toNum(p.salePrice))}. Buy online with cash on delivery or visit MotoPro, Uttara, Dhaka.`,
+    title: metaTitle(p.metaTitle, auto.title), description,
     alternates: { canonical: `/product/${p.slug}` },
+    openGraph: { type: "website", title: ogTitle, description, url: `/product/${p.slug}`, ...(images ? { images } : {}) },
+    twitter: { card: images ? "summary_large_image" : "summary", title: ogTitle, description, ...(images ? { images: images.map((i) => i.url) } : {}) },
   };
 }
 

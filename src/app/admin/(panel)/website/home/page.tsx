@@ -18,6 +18,7 @@ export default async function HomeSections({ searchParams }: { searchParams: SP 
     <>
       <PageHeader title="Home sections" sub="Which blocks the home page shows, and in what order" crumbs={[{ label: "Website", href: "/admin/website" }]} />
       <WebsiteTabs active="/admin/website/home" />
+      <p className="mb-4 text-sm text-zinc-600">Google title, description and share image for the home page: <Link className="font-medium text-[#0078cf] hover:underline" href="/admin/website/seo">Website → SEO</Link>.</p>
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       <div className="grid gap-4 lg:grid-cols-2">
         <form action={saveHome} className="card space-y-4">

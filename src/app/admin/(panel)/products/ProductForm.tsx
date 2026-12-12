@@ -1,12 +1,15 @@
 "use client";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
+import { SeoFields } from "@/components/admin/SeoFields";
+import { autoProduct } from "@/lib/seo";
 
 type Cat = { id: string; name: string };
 type P = {
   name: string; sku: string; barcode: string | null; categoryId: string; brand: string; sizes: string; compatibleBikes: string;
   costPrice: number; salePrice: number; comparePrice: number | null; warrantyMonths: number; reorderLevel: number;
   imageUrl: string | null; description: string; isActive: boolean; featured: boolean;
+  slug?: string; metaTitle?: string; metaDescription?: string;
 };
 
 const Card = ({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) => (
@@ -17,7 +20,7 @@ const Card = ({ title, hint, children }: { title: string; hint?: string; childre
 );
 
 /** Product create/edit form. Photos are uploaded (resized on the server); cost is set only when creating. */
-export function ProductForm({ action, categories, brands = [], p }: { action: (fd: FormData) => Promise<void>; categories: Cat[]; brands?: string[]; p?: P }) {
+export function ProductForm({ action, categories, brands = [], p, siteName = "MotoPro" }: { action: (fd: FormData) => Promise<void>; categories: Cat[]; brands?: string[]; p?: P; siteName?: string }) {
   const [preview, setPreview] = useState<string | null>(p?.imageUrl ?? null);
   const [removed, setRemoved] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -26,6 +29,11 @@ export function ProductForm({ action, categories, brands = [], p }: { action: (f
   const [mrp, setMrp] = useState<number>(p?.comparePrice ?? 0);
   const [kind, setKind] = useState<"part" | "gear">(p?.sizes ? "gear" : "part");
   const file = useRef<HTMLInputElement>(null);
+  // automatic Google text, recomputed from the form as it is edited
+  const autoFrom = useMemo(() => (f: HTMLFormElement) => {
+    const v = (n: string) => String((f.elements.namedItem(n) as HTMLInputElement | null)?.value ?? "");
+    return autoProduct({ name: v("name") || "Product name", brand: v("brand"), compatibleBikes: v("compatibleBikes"), sizes: v("sizes"), salePrice: Number(v("salePrice")) || 0 }, siteName);
+  }, [siteName]);
 
   const pick = (f?: File | null) => {
     if (!f) return;
@@ -105,6 +113,10 @@ export function ProductForm({ action, categories, brands = [], p }: { action: (f
 
         <Card title="Description" hint="Shown on the product page and helps Google find it.">
           <textarea className="input" rows={5} name="description" defaultValue={p?.description} placeholder="Material, what's in the box, how to fit it…" aria-label="Description" />
+        </Card>
+
+        <Card title="Google & sharing (SEO)" hint="How this product appears in Google and when its link is shared. The product photo is used as the share image.">
+          <SeoFields path={p?.slug ? `/product/${p.slug}` : "/product/…"} siteName={siteName} title={p?.metaTitle ?? ""} description={p?.metaDescription ?? ""} autoFrom={autoFrom} />
         </Card>
 
         <Card title="Stock">

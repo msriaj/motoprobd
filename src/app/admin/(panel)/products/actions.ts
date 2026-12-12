@@ -24,6 +24,8 @@ const productSchema = z.object({
   reorderLevel: z.coerce.number().int().min(0),
   isActive: z.boolean(),
   featured: z.boolean(),
+  metaTitle: z.string().trim().max(70, "Meta title: 70 characters at most").default(""),
+  metaDescription: z.string().trim().max(170, "Meta description: 170 characters at most").default(""),
 });
 
 function parse(fd: FormData) {

@@ -43,7 +43,7 @@ export function ProductPicker({ onPick, placeholder = "Search by name, SKU, bran
   }, []);
 
   const list = hits.filter((h) => !exclude.includes(h.id));
-  const choose = (p?: ProductHit) => { if (!p) return; onPick(p); setQ(""); setOpen(true); setActive(0); };
+  const choose = (p?: ProductHit) => { if (!p) return; onPick(p); setQ(""); setOpen(false); setActive(0); };
 
   function onKey(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, list.length - 1)); }

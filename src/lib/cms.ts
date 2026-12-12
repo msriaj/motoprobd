@@ -3,17 +3,21 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { SITE } from "@/lib/site";
 
-/** Shop details, logo and SEO defaults — edited in Admin → Website → Logo & shop info. */
+/** Shop details and logo (Admin → Website → Logo & shop info); home + listing page SEO (Admin → Website → SEO). */
 export type SiteSettings = {
-  name: string; logoUrl: string; tagline: string;
+  name: string; logoUrl: string; faviconUrl: string; tagline: string;
   address: string; hours: string; phone: string; whatsapp: string; email: string; mapQuery: string;
   facebook: string; instagram: string; youtube: string;
   announcement: { on: boolean; text: string; href: string };
-  seo: { title: string; description: string; ogImage: string };
+  seo: {
+    title: string; description: string; ogImage: string;
+    /** Fixed listing pages; blank = built-in text. */
+    shopTitle: string; shopDescription: string; brandsTitle: string; brandsDescription: string;
+  };
 };
 
 export const SITE_DEFAULTS: SiteSettings = {
-  name: SITE.name, logoUrl: "",
+  name: SITE.name, logoUrl: "", faviconUrl: "",
   tagline: "Genuine motorcycle parts, helmets & accessories for Bajaj, Yamaha, Honda, TVS, Suzuki, Hero and GPX.",
   address: SITE.address, hours: SITE.hours, phone: SITE.phone, whatsapp: SITE.whatsapp, email: "", mapQuery: "Sector 15, Uttara, Dhaka",
   facebook: "", instagram: "", youtube: "",
@@ -22,6 +26,7 @@ export const SITE_DEFAULTS: SiteSettings = {
     title: "MotoPro — Motorcycle Parts Shop in Uttara, Dhaka",
     description: "Genuine motorcycle parts, helmets and accessories in Uttara, Dhaka. Cash on delivery all over Bangladesh.",
     ogImage: "",
+    shopTitle: "", shopDescription: "", brandsTitle: "", brandsDescription: "",
   },
 };
 

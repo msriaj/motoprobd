@@ -5,6 +5,7 @@ const TABS = [
   { href: "/admin/website/banners", label: "Home banners" },
   { href: "/admin/website/home", label: "Home sections" },
   { href: "/admin/website/pages", label: "Pages" },
+  { href: "/admin/website/seo", label: "SEO" },
 ];
 
 export function WebsiteTabs({ active }: { active: string }) {

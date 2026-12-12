@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser, MANAGERS } from "@/lib/auth";
 import { getSite } from "@/lib/cms";
 import { PageHeader, Flash } from "@/components/ui";
@@ -22,7 +23,8 @@ export default async function WebsiteSettings({ searchParams }: { searchParams: 
         <div className="card space-y-3">
           <h2 className="font-semibold">Logo & name</h2>
           <F n="name" l="Shop name" v={s.name} max={60} />
-          <ImageInput name="logoUrl" label="Logo" value={s.logoUrl} hint="PNG/WebP with a transparent background works best, about 400×100 px. Without a logo the red/black text logo is shown." />
+          <ImageInput name="logoUrl" label="Logo" value={s.logoUrl} hint="PNG/WebP with a transparent background works best, about 400×100 px. Used on the website, admin, login page, invoices and packing slips. Without a logo the red/black text logo is shown." />
+          <ImageInput name="faviconUrl" label="Favicon (browser tab icon)" value={s.faviconUrl} upload hint="A square image, at least 512×512 px (PNG with transparent background, or .ico). Also used as the phone home-screen icon. Without one the default icon is used." />
           <div><label className="label" htmlFor="tagline">Short description (footer)</label><textarea id="tagline" className="input" rows={2} name="tagline" defaultValue={s.tagline} maxLength={300} /></div>
         </div>
 
@@ -50,12 +52,9 @@ export default async function WebsiteSettings({ searchParams }: { searchParams: 
           <F n="youtube" l="YouTube" v={s.youtube} ph="https://youtube.com/@…" />
         </div>
 
-        <div className="card space-y-3">
-          <h2 className="font-semibold">Search & sharing (home page)</h2>
-          <p className="text-xs text-zinc-500">Shown in Google results and when the site is shared on Facebook or WhatsApp.</p>
-          <div><label className="label" htmlFor="seoTitle">Title <span className="font-normal text-zinc-400">(up to 60–70 characters)</span></label><input id="seoTitle" className="input" name="seoTitle" defaultValue={s.seo.title} maxLength={70} /></div>
-          <div><label className="label" htmlFor="seoDescription">Description <span className="font-normal text-zinc-400">(about 150 characters)</span></label><textarea id="seoDescription" className="input" rows={3} name="seoDescription" defaultValue={s.seo.description} maxLength={170} /></div>
-          <ImageInput name="ogImage" label="Share image" value={s.seo.ogImage} hint="1200×630 px. Used when a link to the site is shared." />
+        <div className="card space-y-2 text-sm">
+          <h2 className="font-semibold">Google & sharing</h2>
+          <p className="text-zinc-600">Home page, category, brand and product SEO now live under <Link className="font-medium text-[#0078cf] hover:underline" href="/admin/website/seo">Website → SEO</Link>.</p>
         </div>
 
         <div className="lg:col-span-2"><button className="btn-dark w-full md:w-auto">Save changes</button></div>

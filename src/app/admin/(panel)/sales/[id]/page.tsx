@@ -6,11 +6,15 @@ import { taka, dt, toNum } from "@/lib/format";
 import { PrintButton } from "@/components/PrintButton";
 import Link from "next/link";
 import { type SP, one } from "@/lib/flash";
+import { getSite } from "@/lib/cms";
+import { Logo } from "@/components/shop/Logo";
+import { SITE } from "@/lib/site";
 
 export default async function Invoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   await requireUser();
   const { id } = await params;
   const sp = await searchParams;
+  const site = await getSite();
   const s = await db.sale.findUnique({ where: { id }, include: { items: true, customer: true, cashier: true, order: true, returnOf: true, returns: true } });
   if (!s) notFound();
   const isReturn = s.kind === "RETURN";
@@ -27,8 +31,11 @@ export default async function Invoice({ params, searchParams }: { params: Promis
       </div>
       <div className="card p-6 text-sm">
         <div className="text-center">
-          <div className="text-2xl font-black"><span className="text-red-600">Moto</span>Pro</div>
-          <div className="text-xs text-zinc-600">Motorcycle Parts & Accessories<br />House 25, Road 09, Sector 15, Uttara, Dhaka 1230<br />motoprobd.com</div>
+          {site.logoUrl
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={site.logoUrl} alt={site.name} className="mb-1 h-10 w-auto max-w-[200px] object-contain" />
+            : <div className="text-2xl font-black"><Logo name={site.name} /></div>}
+          <div className="text-xs text-zinc-600">Motorcycle Parts & Accessories<br />{site.address}{site.phone ? <><br />{site.phone}</> : null}<br />{SITE.domain}</div>
         </div>
         <div className="my-4 flex justify-between border-y border-dashed border-zinc-300 py-2 text-xs">
           <div><div className="font-semibold">{isReturn ? "CREDIT NOTE" : "Invoice"}: {s.invoiceNo}</div>{s.returnOf && <div>Against invoice {s.returnOf.invoiceNo}</div>}<div>{dt(s.createdAt)}</div>{s.reason && <div className="text-zinc-500">{isReturn ? "Reason" : "Discount reason"}: {s.reason}</div>}</div>
@@ -47,7 +54,7 @@ export default async function Invoice({ params, searchParams }: { params: Promis
           <div className="flex justify-between border-t pt-1 text-base font-bold"><span>{isReturn ? "Refund" : "Total"}</span><span>{taka(Math.abs(toNum(s.total)))}</span></div>
           <div className="flex justify-between"><span>{isReturn ? "Refunded by" : "Paid by"}</span><span>{s.paymentMethod}</span></div>
         </div>
-        <p className="mt-6 text-center text-xs text-zinc-500">Thank you for shopping at MotoPro! Parts can be exchanged within 7 days with this invoice.{s.cashier ? ` · Served by ${s.cashier.name}` : ""}</p>
+        <p className="mt-6 text-center text-xs text-zinc-500">Thank you for shopping at {site.name}! Parts can be exchanged within 7 days with this invoice.{s.cashier ? ` · Served by ${s.cashier.name}` : ""}</p>
       </div>
     </div>
   );

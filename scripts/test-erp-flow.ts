@@ -141,6 +141,23 @@ async function main() {
   const unbalanced = await db.$queryRaw<{ n: bigint }[]>`SELECT COUNT(*) AS n FROM (SELECT "entryId" FROM "JournalLine" GROUP BY "entryId" HAVING SUM(debit) <> SUM(credit)) x`;
   ok(Number(unbalanced[0].n) === 0, "every journal entry balances on its own");
 
+  // 10. Purchase with supplier discount + transport: cost shared over items, books still match
+  const p2 = await db.product.findFirstOrThrow({ where: { isActive: true, id: { not: p.id }, stock: 0 }, orderBy: { salePrice: "asc" } });
+  const apBefore = await bal("AP");
+  const po2 = await createPurchase({ supplierId: sup.id, supplierRef: "CH-77", discount: 30, extraCost: 90,
+    items: [{ productId: p.id, qty: 2, unitCost: 100 }, { productId: p2.id, qty: 4, unitCost: 50 }] });
+  ok(toNum(po2.total) === 400 - 30 + 90 && po2.supplierRef === "CH-77", `purchase total = items 400 − 30 + 90 = ${toNum(po2.total)}`);
+  await receivePurchase(po2.id, admin.id);
+  const li = await db.purchaseItem.findMany({ where: { purchaseId: po2.id }, orderBy: { unitCost: "desc" } });
+  ok(toNum(li[0].landedCost!) === 115 && toNum(li[1].landedCost!) === 57.5, `real cost per piece: ${toNum(li[0].landedCost!)} and ${toNum(li[1].landedCost!)} (60 shared by value)`);
+  ok(toNum((await db.product.findUniqueOrThrow({ where: { id: p2.id } })).costPrice) === 57.5, "new product's cost = real cost 57.5");
+  ok(Math.abs(await bal("AP") - apBefore - 460) < 0.01, "payables up by the purchase total 460");
+  await expectErr(createPurchase({ supplierId: sup.id, discount: 500, items: [{ productId: p.id, qty: 1, unitCost: 100 }] }), /Discount must be less/, "discount bigger than items refused");
+  await expectErr(createPurchase({ supplierId: sup.id, items: [{ productId: p.id, qty: 1, unitCost: 10 }, { productId: p.id, qty: 2, unitCost: 10 }] }), /twice/, "same product twice refused");
+  const inv2 = toNum((await db.$queryRaw<{ v: unknown }[]>`SELECT COALESCE(SUM(stock * "costPrice"),0) AS v FROM "Product"`)[0].v as number);
+  ok(Math.abs((await bal("INVENTORY")) - inv2) < 0.05, `inventory in books ${await bal("INVENTORY")} = stock × cost ${inv2}`);
+  ok((await balanceSheet(to())).balanced, "balance sheet still balances");
+
   console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
   process.exit(fails ? 1 : 0);
 }

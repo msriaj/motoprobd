@@ -7,19 +7,38 @@ import { post } from "./ledger";
 
 export const purchaseSchema = z.object({
   supplierId: z.string().min(1, "Choose a supplier"),
+  supplierRef: z.string().trim().max(60).default(""),
+  invoiceDate: z.date().optional(),
   note: z.string().max(300).default(""),
-  items: z.array(z.object({ productId: z.string().min(1), qty: z.number().int().positive(), unitCost: z.number().positive() })).min(1, "Add at least one item"),
-});
+  discount: z.number().min(0).default(0),
+  extraCost: z.number().min(0).default(0),
+  items: z.array(z.object({ productId: z.string().min(1), qty: z.number().int().positive("Quantity must be at least 1"), unitCost: z.number().positive("Every item needs a cost above 0") }))
+    .min(1, "Add at least one item").max(300)
+    .refine((a) => new Set(a.map((i) => i.productId)).size === a.length, "The same product is listed twice"),
+}).refine((d) => d.discount < d.items.reduce((s, i) => s + i.qty * i.unitCost, 0), "Discount must be less than the items total");
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function createPurchase(input: z.input<typeof purchaseSchema>) {
   const data = purchaseSchema.parse(input);
   return db.$transaction(async (tx) => {
     const purchaseNo = await nextNumber(tx, "PO");
-    const total = data.items.reduce((s, i) => s + i.qty * i.unitCost, 0);
+    const items = data.items.reduce((s, i) => s + i.qty * i.unitCost, 0);
+    const total = r2(items - data.discount + data.extraCost);
     return tx.purchase.create({
-      data: { purchaseNo, supplierId: data.supplierId, note: data.note, total, items: { create: data.items } },
+      data: {
+        purchaseNo, supplierId: data.supplierId, supplierRef: data.supplierRef, invoiceDate: data.invoiceDate ?? null, note: data.note,
+        discount: data.discount, extraCost: data.extraCost, total, items: { create: data.items },
+      },
     });
   });
+}
+
+/** Real cost per piece: each line's share (by value) of the discount and extra costs, so stock is valued at what it truly cost. */
+export function landedCosts(items: { qty: number; unitCost: number }[], discount: number, extraCost: number) {
+  const value = items.reduce((s, i) => s + i.qty * i.unitCost, 0);
+  const adj = extraCost - discount;
+  return items.map((i) => (value > 0 ? r2(i.unitCost + (adj * (i.unitCost / value))) : i.unitCost));
 }
 
 /** Receive goods: adds stock, updates average cost, adds to supplier due. Runs once only. */
@@ -28,10 +47,12 @@ export async function receivePurchase(purchaseId: string, userId: string) {
     const flip = await tx.purchase.updateMany({ where: { id: purchaseId, status: "ORDERED" }, data: { status: "RECEIVED", receivedAt: new Date() } });
     if (flip.count !== 1) throw new Error("Purchase is not in ORDERED status");
     const po = await tx.purchase.findUniqueOrThrow({ where: { id: purchaseId }, include: { items: { include: { product: true } } } });
-    for (const i of po.items) {
+    const landed = landedCosts(po.items.map((i) => ({ qty: i.qty, unitCost: toNum(i.unitCost) })), toNum(po.discount), toNum(po.extraCost));
+    for (const [k, i] of po.items.entries()) {
       const p = await tx.product.findUniqueOrThrow({ where: { id: i.productId } });
+      await tx.purchaseItem.update({ where: { id: i.id }, data: { landedCost: landed[k] } });
       const oldQty = Math.max(p.stock, 0);
-      const avg = (oldQty * toNum(p.costPrice) + i.qty * toNum(i.unitCost)) / (oldQty + i.qty);
+      const avg = (oldQty * toNum(p.costPrice) + i.qty * landed[k]) / (oldQty + i.qty);
       await tx.product.update({ where: { id: p.id }, data: { costPrice: Math.round(avg * 100) / 100 } });
       await changeStock(tx, { productId: i.productId, change: i.qty, type: "PURCHASE", refId: po.id, note: po.purchaseNo, userId });
     }

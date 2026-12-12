@@ -1,5 +1,6 @@
 /** Image field for CMS forms: preview, upload a file, or paste a link. Pairs with imageField() in lib/uploads. */
-export function ImageInput({ name, label, value, hint }: { name: string; label: string; value?: string | null; hint?: string }) {
+/** `upload` = file upload only (no link box). */
+export function ImageInput({ name, label, value, hint, upload }: { name: string; label: string; value?: string | null; hint?: string; upload?: boolean }) {
   return (
     <div>
       <label className="label">{label}</label>
@@ -10,7 +11,7 @@ export function ImageInput({ name, label, value, hint }: { name: string; label: 
         </div>
         <div className="flex-1 space-y-1.5">
           <input className="input py-1.5 text-xs" type="file" name={`${name}_file`} accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon" />
-          <input className="input py-1.5 text-xs" name={name} placeholder="…or paste an image link (/… or https://…)" />
+          {!upload && <input className="input py-1.5 text-xs" name={name} placeholder="…or paste an image link (/… or https://…)" />}
           {value && <label className="flex items-center gap-1.5 text-xs text-zinc-500"><input type="checkbox" name={`${name}_remove`} /> Remove image</label>}
           {hint && <p className="text-[11px] text-zinc-500">{hint}</p>}
         </div>

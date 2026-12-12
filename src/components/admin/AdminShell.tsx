@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Logo } from "@/components/shop/Logo";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -43,8 +44,8 @@ const SECTIONS: { title?: string; items: Item[] }[] = [
 const ROLE_LABEL: Record<Role, string> = { ADMIN: "Administrator", MANAGER: "Showroom Manager", CASHIER: "Cashier" };
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
-export function AdminShell({ user, pendingOrders, logout, children }: {
-  user: { name: string; email: string; role: Role }; pendingOrders: number; logout: () => Promise<void>; children: React.ReactNode;
+export function AdminShell({ user, pendingOrders, logout, brand, children }: {
+  user: { name: string; email: string; role: Role }; pendingOrders: number; logout: () => Promise<void>; brand: { name: string; logoUrl: string }; children: React.ReactNode;
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -55,9 +56,9 @@ export function AdminShell({ user, pendingOrders, logout, children }: {
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center justify-between px-5">
-        <Link href="/admin" className="flex items-center gap-2 text-lg font-bold tracking-tight text-zinc-900">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-sm font-black text-white">M</span>
-          <span><span className="text-red-600">Moto</span>Pro</span>
+        <Link href="/admin" className="flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight text-zinc-900" aria-label={`${brand.name} admin home`}>
+          {!brand.logoUrl && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-sm font-black text-white">{brand.name.charAt(0).toUpperCase()}</span>}
+          <Logo name={brand.name} logoUrl={brand.logoUrl} className="truncate" />
         </Link>
         <button className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 lg:hidden" aria-label="Close menu" onClick={() => setOpen(false)}><X size={18} /></button>
       </div>
@@ -106,7 +107,7 @@ export function AdminShell({ user, pendingOrders, logout, children }: {
       <div className="lg:pl-64">
         <header className="no-print sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-zinc-200 bg-white px-4 md:px-6">
           <button className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu size={20} /></button>
-          <Link href="/admin" className="text-lg font-bold tracking-tight lg:hidden"><span className="text-red-600">Moto</span>Pro</Link>
+          <Link href="/admin" className="text-lg font-bold tracking-tight lg:hidden" aria-label={`${brand.name} admin home`}><Logo name={brand.name} logoUrl={brand.logoUrl} /></Link>
           {user.role !== "CASHIER" && <form action="/admin/products" className="relative hidden max-w-sm flex-1 md:block">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
             <input name="q" className="input bg-zinc-50 pl-9" placeholder="Search parts, SKU, bike model…" />

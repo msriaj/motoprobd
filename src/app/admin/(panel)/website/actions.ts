@@ -5,7 +5,7 @@ import { requireUser, MANAGERS } from "@/lib/auth";
 import { back, errMsg } from "@/lib/flash";
 import { slugify } from "@/lib/format";
 import { getSite, getHome, saveSetting, BANNER_THEMES, RESERVED_SLUGS } from "@/lib/cms";
-import { imageField } from "@/lib/uploads";
+import { imageField, saveFavicon } from "@/lib/uploads";
 
 const str = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
 const link = (v: string) => {
@@ -28,16 +28,13 @@ export async function saveSiteSettings(fd: FormData) {
     await saveSetting("site", {
       name: str(fd, "name", 60) || cur.name,
       logoUrl: (await imageField(fd, "logoUrl", "logo", cur.logoUrl || null)) ?? "",
+      faviconUrl: (await saveFavicon(fd, cur.faviconUrl || null)) ?? "",
       tagline: str(fd, "tagline", 300),
       address: str(fd, "address", 200), hours: str(fd, "hours", 100), phone, whatsapp, email,
       mapQuery: str(fd, "mapQuery", 200),
       facebook: link(str(fd, "facebook", 200)), instagram: link(str(fd, "instagram", 200)), youtube: link(str(fd, "youtube", 200)),
       announcement: { on: fd.get("announcementOn") === "on", text: str(fd, "announcementText", 160), href: link(str(fd, "announcementHref", 200)) },
-      seo: {
-        title: str(fd, "seoTitle", 70) || cur.seo.title,
-        description: str(fd, "seoDescription", 170),
-        ogImage: (await imageField(fd, "ogImage", "share", cur.seo.ogImage || null)) ?? "",
-      },
+      seo: cur.seo, // edited on the SEO screen
     });
   } catch (e) { err = errMsg(e); }
   done("/admin/website", err, "Saved — live on the website now");
@@ -130,4 +127,41 @@ export async function setFeatured(productId: string, featured: boolean) {
   await requireUser(MANAGERS);
   await db.product.update({ where: { id: productId }, data: { featured } });
   done("/admin/website/home", "", featured ? "Added to Popular parts" : "Removed from Popular parts");
+}
+
+// ---------------------------------------------------------------- SEO
+export async function saveSeoHome(fd: FormData) {
+  await requireUser(MANAGERS);
+  let err = "";
+  try {
+    const cur = await getSite();
+    await saveSetting("site", {
+      ...cur,
+      seo: {
+        title: str(fd, "seoTitle", 70) || cur.seo.title,
+        description: str(fd, "seoDescription", 170),
+        ogImage: (await imageField(fd, "ogImage", "share", cur.seo.ogImage || null)) ?? "",
+        shopTitle: str(fd, "shopTitle", 70), shopDescription: str(fd, "shopDescription", 170),
+        brandsTitle: str(fd, "brandsTitle", 70), brandsDescription: str(fd, "brandsDescription", 170),
+      },
+    });
+  } catch (e) { err = errMsg(e); }
+  done("/admin/website/seo", err, "SEO saved — live on the website now");
+}
+
+/** Saves meta title/description for one category, brand or product row on the SEO screen. */
+export async function saveSeo(fd: FormData) {
+  await requireUser(MANAGERS);
+  const kind = str(fd, "kind", 20), id = str(fd, "id", 40);
+  const ret = str(fd, "return", 300);
+  const path = ret.startsWith("/admin/website/seo") ? ret : "/admin/website/seo";
+  const data = { metaTitle: str(fd, "metaTitle", 70), metaDescription: str(fd, "metaDescription", 170) };
+  let err = "", name = "";
+  try {
+    if (kind === "category") name = (await db.category.update({ where: { id }, data })).name;
+    else if (kind === "brand") name = (await db.brand.update({ where: { id }, data })).name;
+    else if (kind === "product") name = (await db.product.update({ where: { id }, data })).name;
+    else throw new Error("Unknown item");
+  } catch (e) { err = errMsg(e); }
+  done(path, err, `SEO saved for ${name}`);
 }

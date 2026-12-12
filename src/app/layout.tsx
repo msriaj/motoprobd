@@ -16,7 +16,11 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSite();
   const img = s.seo.ogImage ? [s.seo.ogImage] : undefined;
+  const fav = s.faviconUrl;
   return {
+    icons: fav
+      ? { icon: [{ url: fav }], shortcut: [{ url: fav }], ...(fav.endsWith(".png") ? { apple: [{ url: fav }] } : {}) }
+      : { icon: [{ url: "/favicon.ico" }] },
     metadataBase: new URL(process.env.APP_URL ?? "https://motoprobd.com"),
     title: { default: s.seo.title, template: `%s | ${s.name}` },
     description: s.seo.description,

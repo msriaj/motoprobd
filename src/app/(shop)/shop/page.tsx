@@ -8,6 +8,8 @@ import { type SP, one } from "@/lib/flash";
 import { Truck } from "lucide-react";
 import { FilterBar } from "./FilterBar";
 import { brandByName } from "@/lib/brands";
+import { getSite } from "@/lib/cms";
+import { autoBrand, autoCategory, clip, metaTitle } from "@/lib/seo";
 
 const PER = 24;
 const PRICE_RANGES: Record<string, { label: string; gte?: number; lt?: number }> = {
@@ -20,10 +22,22 @@ const PRICE_RANGES: Record<string, { label: string; gte?: number; lt?: number }>
 export async function generateMetadata({ searchParams }: { searchParams: SP }): Promise<Metadata> {
   const sp = await searchParams;
   const q = one(sp.q), cat = one(sp.cat), brand = one(sp.brand);
-  const c = cat ? await db.category.findUnique({ where: { slug: cat } }) : null;
+  const [c, site] = await Promise.all([cat ? db.category.findUnique({ where: { slug: cat } }) : null, getSite()]);
   const b = !c && brand ? await brandByName(brand) : null;
-  const t = c ? `${c.name} — motorcycle parts price in Bangladesh` : b ? `${b.name} parts & accessories price in Bangladesh` : q ? `${q} parts price in BD` : "Shop motorcycle parts online";
-  return { title: t, alternates: { canonical: c ? `/shop?cat=${cat}` : b ? `/shop?brand=${encodeURIComponent(b.name)}` : "/shop" } };
+  const s = site.seo;
+  const auto = c ? autoCategory(c, site.name) : b ? autoBrand(b, site.name)
+    : q ? { title: `${clip(q, 40)} parts price in BD`, description: "" }
+    : { title: "Shop motorcycle parts online", description: "Browse genuine motorcycle parts, helmets and accessories with prices in Bangladesh. Cash on delivery all over BD." };
+  const customTitle = c ? c.metaTitle : b ? b.metaTitle : q ? "" : s.shopTitle;
+  const description = (c ? c.metaDescription : b ? b.metaDescription : q ? "" : s.shopDescription) || auto.description || undefined;
+  const title = metaTitle(customTitle, auto.title);
+  const canonical = c ? `/shop?cat=${cat}` : b ? `/shop?brand=${encodeURIComponent(b.name)}` : "/shop";
+  const og = { title: customTitle || `${auto.title} | ${site.name}`, description, url: canonical };
+  return {
+    title, description, alternates: { canonical },
+    ...(q && !c && !b ? { robots: { index: false, follow: true } } : {}), // search results pages shouldn't be indexed
+    openGraph: og, twitter: { title: og.title, description },
+  };
 }
 
 export default async function Shop({ searchParams }: { searchParams: SP }) {

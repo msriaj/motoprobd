@@ -19,7 +19,10 @@ export function PackingSlip({ o, site }: { o: SlipOrder; site: SiteSettings }) {
       {/* ---------- Packing list ---------- */}
       <header className="flex items-start justify-between border-b-2 border-black pb-3">
         <div>
-          <div className="text-2xl font-black tracking-tight">MotoPro</div>
+          {site.logoUrl
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={site.logoUrl} alt={site.name} className="mb-1 h-10 w-auto max-w-[200px] object-contain" />
+            : <div className="text-2xl font-black tracking-tight">{site.name}</div>}
           <div className="text-[11px] leading-tight">{site.address}{site.phone ? ` · ${site.phone}` : ""} · {SITE.domain}</div>
         </div>
         <div className="text-right">
