@@ -1,0 +1,121 @@
+import { cache } from "react";
+import type { Prisma } from "@prisma/client";
+import { db } from "@/lib/db";
+import { SITE } from "@/lib/site";
+
+/** Shop details, logo and SEO defaults — edited in Admin → Website → Logo & shop info. */
+export type SiteSettings = {
+  name: string; logoUrl: string; tagline: string;
+  address: string; hours: string; phone: string; whatsapp: string; email: string; mapQuery: string;
+  facebook: string; instagram: string; youtube: string;
+  announcement: { on: boolean; text: string; href: string };
+  seo: { title: string; description: string; ogImage: string };
+};
+
+export const SITE_DEFAULTS: SiteSettings = {
+  name: SITE.name, logoUrl: "",
+  tagline: "Genuine motorcycle parts, helmets & accessories for Bajaj, Yamaha, Honda, TVS, Suzuki, Hero and GPX.",
+  address: SITE.address, hours: SITE.hours, phone: SITE.phone, whatsapp: SITE.whatsapp, email: "", mapQuery: "Sector 15, Uttara, Dhaka",
+  facebook: "", instagram: "", youtube: "",
+  announcement: { on: false, text: "", href: "" },
+  seo: {
+    title: "MotoPro — Motorcycle Parts Shop in Uttara, Dhaka",
+    description: "Genuine motorcycle parts, helmets and accessories in Uttara, Dhaka. Cash on delivery all over Bangladesh.",
+    ogImage: "",
+  },
+};
+
+/** Home page layout — edited in Admin → Website → Home sections. */
+export const HOME_SECTIONS = {
+  categories: "Category tiles",
+  popular: "Popular parts (products marked Featured)",
+  featuredPart: "Featured part spotlight",
+  categoryRows: "Category product rows",
+  brands: "Shop by brand",
+  bikes: "Shop by bike",
+  visit: "Visit our showroom + map",
+} as const;
+export type SectionKey = keyof typeof HOME_SECTIONS;
+export type Bike = { brand: string; tag: string; models: string[] };
+export type HomeSettings = { sections: { key: SectionKey; on: boolean }[]; popularTitle: string; categoryRows: number; bikes: Bike[] };
+
+export const HOME_DEFAULTS: HomeSettings = {
+  sections: (Object.keys(HOME_SECTIONS) as SectionKey[]).map((key) => ({ key, on: true })),
+  popularTitle: "Popular Parts",
+  categoryRows: 4,
+  bikes: [
+    { brand: "Bajaj", tag: "Popular", models: ["Pulsar", "Discover", "Platina"] },
+    { brand: "Yamaha", tag: "Popular", models: ["FZS", "R15", "MT-15"] },
+    { brand: "Honda", tag: "Commuter", models: ["Hornet", "Livo", "Shine"] },
+    { brand: "TVS", tag: "Sport", models: ["Apache"] },
+    { brand: "Suzuki", tag: "Sport", models: ["Gixxer"] },
+    { brand: "Hero", tag: "Commuter", models: ["Splendor", "HF Deluxe"] },
+  ],
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+/** Stored values over defaults (one level deep), so new fields get defaults automatically. */
+function merge<T extends object>(def: T, stored: unknown): T {
+  if (!isObj(stored)) return def;
+  const out = { ...def } as Record<string, unknown>;
+  for (const k of Object.keys(def)) {
+    const d = (def as Record<string, unknown>)[k], s = stored[k];
+    if (s === undefined || s === null) continue;
+    out[k] = isObj(d) && isObj(s) ? { ...d, ...s } : typeof s === typeof d ? s : d;
+  }
+  return out as T;
+}
+
+export const getSite = cache(async (): Promise<SiteSettings> => {
+  const row = await db.setting.findUnique({ where: { key: "site" } });
+  return merge(SITE_DEFAULTS, row?.value);
+});
+
+export const getHome = cache(async (): Promise<HomeSettings> => {
+  const row = await db.setting.findUnique({ where: { key: "home" } });
+  const h = merge(HOME_DEFAULTS, row?.value);
+  // keep every known section exactly once (new sections appear at the end, switched on)
+  const seen = new Set<string>();
+  const sections = h.sections.filter((s) => s.key in HOME_SECTIONS && !seen.has(s.key) && seen.add(s.key));
+  for (const key of Object.keys(HOME_SECTIONS) as SectionKey[]) if (!seen.has(key)) sections.push({ key, on: true });
+  return { ...h, sections };
+});
+
+export async function saveSetting(key: "site" | "home", value: SiteSettings | HomeSettings) {
+  const v = value as unknown as Prisma.InputJsonValue;
+  await db.setting.upsert({ where: { key }, create: { key, value: v }, update: { value: v } });
+}
+
+export const BANNER_THEMES: Record<string, { label: string; cls: string }> = {
+  dark: { label: "Dark", cls: "bg-gradient-to-r from-zinc-900 to-zinc-700 text-white" },
+  red: { label: "Red", cls: "bg-gradient-to-r from-red-700 to-red-500 text-white" },
+  light: { label: "Light", cls: "bg-gradient-to-r from-sky-100 to-slate-100 text-zinc-900" },
+  blue: { label: "Blue", cls: "bg-gradient-to-r from-blue-900 to-blue-600 text-white" },
+};
+
+/** Paths a CMS page may not use (they're real shop routes). */
+export const RESERVED_SLUGS = ["admin", "api", "shop", "brands", "cart", "checkout", "track", "order", "product", "uploads", "products", "sitemap.xml", "robots.txt"];
+
+/** First run: the three original home slides and draft policy pages to review and publish. */
+export async function ensureCmsDefaults() {
+  const flag = await db.setting.findUnique({ where: { key: "cms_seeded" } });
+  if (flag) return;
+  await db.$transaction(async (tx) => {
+    // concurrent first visits: one creates the defaults, the others wait and then see the flag
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(724001)`;
+    if (await tx.setting.findUnique({ where: { key: "cms_seeded" } })) return;
+    if (!(await tx.banner.count())) await tx.banner.createMany({ data: [
+      { eyebrow: "Ride safe", title: "Helmets from MT, TORQ, AXXIS & ORIGINE", sub: "Full-face and modular helmets in every size — try them on at our Uttara showroom.", ctaLabel: "Shop helmets", href: "/shop?cat=helmets", theme: "dark", icon: "helmets", sortOrder: 1 },
+      { eyebrow: "GPX spare parts", title: "Genuine GPX engine & body parts", sub: "Engine, electrical, lights and body panels for GPX bikes.", ctaLabel: "Shop GPX parts", href: "/shop?brand=GPX", theme: "red", icon: "engine-parts", sortOrder: 2 },
+      { eyebrow: "Cash on delivery", title: "Parts delivered all over Bangladesh", sub: "Inside Dhaka TK 70 · Outside TK 130 · Free over TK 5,000.", ctaLabel: "Start shopping", href: "/shop", theme: "light", icon: "bike", sortOrder: 3 },
+    ] });
+    if (!(await tx.page.count())) await tx.page.createMany({ data: [
+      { slug: "about", title: "About MotoPro", sortOrder: 1, metaDescription: "MotoPro is a motorcycle parts and helmet shop in Uttara, Dhaka.", body: `MotoPro is a motorcycle parts and accessories shop in Uttara, Dhaka.\n\n## Visit us\n${SITE.address}\n\n${SITE.hours}` },
+      { slug: "return-policy", title: "Return & exchange policy", sortOrder: 2, metaDescription: "How returns and exchanges work at MotoPro.", body: "Parts can be exchanged within 7 days with the invoice.\n\n- Items must be unused and in their original packaging.\n- Electrical parts are exchanged only if faulty.\n\nPlease review and edit this page before publishing." },
+      { slug: "delivery", title: "Delivery information", sortOrder: 3, metaDescription: "Delivery charges and times for MotoPro orders.", body: "- Inside Dhaka: TK 70\n- Outside Dhaka: TK 130\n- Free delivery over TK 5,000\n\nCash on delivery is available all over Bangladesh." },
+      { slug: "privacy", title: "Privacy policy", sortOrder: 4, metaDescription: "How MotoPro uses your information.", body: "We use your name, phone number and address only to deliver your order and contact you about it.\n\nPlease review and edit this page before publishing." },
+      { slug: "terms", title: "Terms & conditions", sortOrder: 5, metaDescription: "Terms for buying from MotoPro.", body: "Please write your terms here before publishing." },
+    ], skipDuplicates: true });
+    await tx.setting.create({ data: { key: "cms_seeded", value: true } });
+  });
+}

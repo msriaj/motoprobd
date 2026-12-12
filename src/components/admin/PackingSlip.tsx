@@ -1,6 +1,7 @@
 import { Scissors } from "lucide-react";
 import { dt, toNum } from "@/lib/format";
 import { SITE } from "@/lib/site";
+import type { SiteSettings } from "@/lib/cms";
 import type { Prisma } from "@prisma/client";
 
 export type SlipOrder = Prisma.OrderGetPayload<{ include: { items: { include: { product: { select: { sku: true } } } } } }>;
@@ -9,7 +10,7 @@ const n = (v: number) => "TK " + Math.round(v).toLocaleString("en-IN");
 const AREA: Record<string, string> = { INSIDE_DHAKA: "Inside Dhaka", OUTSIDE_DHAKA: "Outside Dhaka" };
 
 /** One A4 page: packing list (top) + cut-off parcel label with COD amount (bottom). */
-export function PackingSlip({ o }: { o: SlipOrder }) {
+export function PackingSlip({ o, site }: { o: SlipOrder; site: SiteSettings }) {
   const total = toNum(o.total);
   const collect = o.paymentStatus === "PAID" ? 0 : total;
   const units = o.items.reduce((a, i) => a + i.qty, 0);
@@ -19,7 +20,7 @@ export function PackingSlip({ o }: { o: SlipOrder }) {
       <header className="flex items-start justify-between border-b-2 border-black pb-3">
         <div>
           <div className="text-2xl font-black tracking-tight">MotoPro</div>
-          <div className="text-[11px] leading-tight">{SITE.address}{SITE.phone ? ` · ${SITE.phone}` : ""} · {SITE.domain}</div>
+          <div className="text-[11px] leading-tight">{site.address}{site.phone ? ` · ${site.phone}` : ""} · {SITE.domain}</div>
         </div>
         <div className="text-right">
           <div className="text-lg font-bold">PACKING SLIP</div>
@@ -86,7 +87,7 @@ export function PackingSlip({ o }: { o: SlipOrder }) {
             <div className="mt-1 whitespace-pre-line text-sm leading-snug">{o.address}</div>
             <div className="text-sm">{AREA[o.area] ?? o.area}</div>
             <div className="mt-3 border-t border-black pt-2 text-[11px]">
-              <span className="font-bold">From:</span> MotoPro, {SITE.address}{SITE.phone ? ` · ${SITE.phone}` : ""}
+              <span className="font-bold">From:</span> {site.name}, {site.address}{site.phone ? ` · ${site.phone}` : ""}
             </div>
           </div>
           <div className="flex flex-col border-l-2 border-black">

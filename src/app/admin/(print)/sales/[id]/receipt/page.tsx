@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { dt, toNum } from "@/lib/format";
 import { SITE } from "@/lib/site";
+import { getSite } from "@/lib/cms";
 import { type SP, one } from "@/lib/flash";
 import { PrintToolbar } from "@/components/PrintToolbar";
 
@@ -20,6 +21,7 @@ export default async function Receipt({ params, searchParams }: { params: Promis
   const { id } = await params;
   await requireUser(); // pages must check on their own: a layout check can be skipped on client navigations
   const sp = await searchParams;
+  const site = await getSite();
   const s = await db.sale.findUnique({ where: { id }, include: { items: true, customer: true, cashier: true, order: true, returnOf: true } });
   if (!s) notFound();
   const narrow = one(sp.w) === "58";
@@ -42,10 +44,10 @@ export default async function Receipt({ params, searchParams }: { params: Promis
         ]} />
       <div style={{ width }} className="mx-auto bg-white p-[3mm] font-mono text-[11px] leading-snug text-black shadow print:p-[2mm] print:shadow-none">
         <div className="text-center">
-          <div className="text-[18px] font-black tracking-tight">MotoPro</div>
+          <div className="text-[18px] font-black tracking-tight">{site.name}</div>
           <div>Motorcycle Parts & Accessories</div>
-          <div>{SITE.address}</div>
-          {SITE.phone && <div>Tel: {SITE.phone}</div>}
+          <div>{site.address}</div>
+          {site.phone && <div>Tel: {site.phone}</div>}
           <div>{SITE.domain}</div>
         </div>
         {rule}
@@ -79,7 +81,7 @@ export default async function Receipt({ params, searchParams }: { params: Promis
         {paid > 0 && s.paymentMethod === "CASH" && <><Row l="Cash received" r={n(paid)} /><Row l="Change" r={n(Math.max(paid - total, 0))} b /></>}
         {rule}
         <div className="text-center">
-          <div className="font-bold">Thank you for riding with MotoPro!</div>
+          <div className="font-bold">Thank you for riding with {site.name}!</div>
           <div>Exchange within 7 days with this receipt.</div>
           <div>Electrical parts: exchange only if faulty.</div>
           <div className="mt-1 tracking-[0.2em]">* {s.invoiceNo} *</div>

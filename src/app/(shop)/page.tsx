@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { jsonLd as toJsonLd } from "@/lib/jsonld";
 import { db } from "@/lib/db";
 import { toNum } from "@/lib/format";
 import { SITE, tk } from "@/lib/site";
+import { getSite, getHome, ensureCmsDefaults, BANNER_THEMES, type SectionKey } from "@/lib/cms";
 import { Banner, type Slide } from "@/components/shop/Banner";
 import { ProductCard, ProductImage } from "@/components/shop/ProductCard";
 import { ProductRow } from "@/components/shop/ProductRow";
@@ -11,24 +13,11 @@ import { BrandTile } from "@/components/shop/BrandLogo";
 import { Icon } from "@/components/shop/icons";
 
 
-// Keep these in line with what is actually in stock/catalogue (they link to category pages).
-const SLIDES: Slide[] = [
-  { eyebrow: "Ride safe", title: "Helmets from MT, TORQ, AXXIS & ORIGINE", sub: "Full-face and modular helmets in every size — try them on at our Uttara showroom.", cta: "Shop helmets", href: "/shop?cat=helmets", bg: "bg-gradient-to-r from-zinc-900 to-zinc-700 text-white", art: "helmets" },
-  { eyebrow: "GPX spare parts", title: "Genuine GPX engine & body parts", sub: "Engine, electrical, lights and body panels for GPX bikes.", cta: "Shop GPX parts", href: "/shop?brand=GPX", bg: "bg-gradient-to-r from-red-700 to-red-500 text-white", art: "engine-parts" },
-  { eyebrow: "Cash on delivery", title: "Parts delivered all over Bangladesh", sub: "Inside Dhaka TK 70 · Outside TK 130 · Free over TK 5,000.", cta: "Start shopping", href: "/shop", bg: "bg-gradient-to-r from-sky-100 to-slate-100 text-zinc-900", art: "bike" },
-];
-
-const BIKES = [
-  { brand: "Bajaj", tag: "Popular", models: ["Pulsar", "Discover", "Platina"] },
-  { brand: "Yamaha", tag: "Popular", models: ["FZS", "R15", "MT-15"] },
-  { brand: "Honda", tag: "Commuter", models: ["Hornet", "Livo", "Shine"] },
-  { brand: "TVS", tag: "Sport", models: ["Apache"] },
-  { brand: "Suzuki", tag: "Sport", models: ["Gixxer"] },
-  { brand: "Hero", tag: "Commuter", models: ["Splendor", "HF Deluxe"] },
-];
-
 export default async function Home() {
-  const [cats, featured, byCat, topBrands] = await Promise.all([
+  await ensureCmsDefaults();
+  const [site, home, banners, cats, featured, byCat, topBrands] = await Promise.all([
+    getSite(), getHome(),
+    db.banner.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     db.category.findMany({ where: { products: { some: { isActive: true } } }, orderBy: { name: "asc" } }), // empty categories are hidden
     db.product.findMany({ where: { isActive: true, featured: true }, include: { category: true }, take: 12, orderBy: { updatedAt: "desc" } }),
     db.category.findMany({
@@ -48,20 +37,19 @@ export default async function Home() {
   const hero = featured.find((p) => p.warrantyMonths > 0) ?? featured[0];
   const PRIORITY = ["helmets", "engine-parts", "body-lights", "electrical"];
   const rank = (slug: string) => (PRIORITY.indexOf(slug) + 1 || 99);
-  const rows = byCat.filter((c) => c.products.length >= 3).sort((a, b) => rank(a.slug) - rank(b.slug)).slice(0, 4);
+  const rows = byCat.filter((c) => c.products.length >= 3).sort((a, b) => rank(a.slug) - rank(b.slug)).slice(0, home.categoryRows);
+  const slides: Slide[] = banners.map((b) => ({ eyebrow: b.eyebrow, title: b.title, sub: b.sub, cta: b.ctaLabel, href: b.href, bg: BANNER_THEMES[b.theme]?.cls ?? BANNER_THEMES.dark.cls, art: b.icon, image: b.imageUrl }));
   const jsonLd = {
-    "@context": "https://schema.org", "@type": "AutoPartsStore", name: "MotoPro", url: `https://${SITE.domain}`,
-    address: { "@type": "PostalAddress", streetAddress: "House 25, Road 09, Sector 15", addressLocality: "Uttara, Dhaka", postalCode: "1230", addressCountry: "BD" },
-    openingHours: "Sa-Th 10:00-21:00",
+    "@context": "https://schema.org", "@type": "AutoPartsStore", name: site.name, url: `https://${SITE.domain}`,
+    address: { "@type": "PostalAddress", streetAddress: site.address, addressCountry: "BD" },
+    ...(site.phone ? { telephone: site.phone } : {}),
+    ...(site.logoUrl ? { logo: `https://${SITE.domain}${site.logoUrl}` } : {}),
+    sameAs: [site.facebook, site.instagram, site.youtube].filter(Boolean),
   };
 
-  return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }} />
-      <Banner slides={SLIDES} />
-      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop" }]} />
-      <PageTitle>Shop</PageTitle>
-
+  // Home blocks; which ones show, and their order, is set in Admin → Website → Home sections.
+  const sections: Record<SectionKey, React.ReactNode> = {
+    categories: <>
       {/* Phones: compact 3-column icon grid. Tablet/desktop: GP-style two-column list. */}
       <section className="mx-auto max-w-7xl px-4">
         <div className="grid grid-cols-3 gap-2.5 sm:hidden">
@@ -80,15 +68,17 @@ export default async function Home() {
           ))}
         </div>
       </section>
-
+      </>,
+    popular: <>
       {featured.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-14">
-          <SectionTitle>Popular Parts</SectionTitle>
+          <SectionTitle>{home.popularTitle}</SectionTitle>
           <ProductRow>{featured.map((p) => <div key={p.id} className="snap-start"><ProductCard p={p} /></div>)}</ProductRow>
           <SeeAll href="/shop">See all parts</SeeAll>
         </section>
       )}
-
+      </>,
+    featuredPart: <>
       {hero && (
         <section className="mt-14 bg-[#e9eef1]">
           <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-12 md:grid-cols-2">
@@ -103,7 +93,8 @@ export default async function Home() {
           </div>
         </section>
       )}
-
+      </>,
+    categoryRows: <>
       {rows.map((c) => (
         <section key={c.id} className="mx-auto max-w-7xl px-4 pt-14">
           <SectionTitle>{c.name}</SectionTitle>
@@ -111,7 +102,8 @@ export default async function Home() {
           <SeeAll href={`/shop?cat=${c.slug}`}>See all {c.name}</SeeAll>
         </section>
       ))}
-
+      </>,
+    brands: <>
       {topBrands.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pt-14">
           <SectionTitle>Shop by Brand</SectionTitle>
@@ -121,11 +113,13 @@ export default async function Home() {
           <SeeAll href="/brands">See all brands</SeeAll>
         </section>
       )}
-
+      </>,
+    bikes: <>
+      {home.bikes.length > 0 && (
       <section className="mx-auto max-w-7xl px-4 pt-14">
         <SectionTitle>Shop by Bike</SectionTitle>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-          {BIKES.map((b) => (
+          {home.bikes.map((b) => (
             <div key={b.brand} className="relative rounded-sm border border-zinc-200 px-4 pb-4 pt-6 text-center">
               <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-red-100 px-3 py-0.5 text-[11px] text-red-700">{b.tag}</span>
               <Icon name="bike" className="mx-auto h-10 w-10 text-zinc-700" />
@@ -137,18 +131,29 @@ export default async function Home() {
           ))}
         </div>
       </section>
-
-
+      )}
+      </>,
+    visit: <>
       <section id="visit" className="mx-auto mt-14 grid max-w-7xl items-center gap-6 px-4 md:grid-cols-2">
         <div>
           <SectionTitle>Visit our Showroom</SectionTitle>
           <div className="space-y-1 text-center text-zinc-600 md:text-left">
-            <p>{SITE.address}</p><p>{SITE.hours}</p>
+            <p>{site.address}</p><p>{site.hours}</p>{site.phone && <p><a href={`tel:${site.phone}`} className="underline">{site.phone}</a></p>}
             <p className="pt-2 text-sm">Bring your bike model & year — we&apos;ll help you find the right part.</p>
           </div>
         </div>
-        <iframe title="MotoPro showroom location" className="h-64 w-full border-0" loading="lazy" src="https://www.google.com/maps?q=Sector+15,+Uttara,+Dhaka&output=embed" />
+        <iframe title={`${site.name} showroom location`} className="h-64 w-full border-0" loading="lazy" src={`https://www.google.com/maps?q=${encodeURIComponent(site.mapQuery || site.address)}&output=embed`} />
       </section>
+      </>,
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }} />
+      {slides.length > 0 && <Banner slides={slides} />}
+      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop" }]} />
+      <PageTitle>Shop</PageTitle>
+      {home.sections.filter((s) => s.on).map((s) => <Fragment key={s.key}>{sections[s.key]}</Fragment>)}
     </>
   );
 }

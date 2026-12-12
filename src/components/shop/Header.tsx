@@ -5,11 +5,14 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, Headset, Search, ShoppingBag, UserRound } from "lucide-react";
 import { useCart } from "./cart";
 import { Icon } from "./icons";
+import { Logo } from "./Logo";
 
 /** Categories shown directly in the desktop nav row; the rest go under "More parts". */
 const MAIN = ["helmets", "engine-parts", "body-lights", "electrical", "brake-system", "wheels-suspension"];
 
-export function Header({ categories }: { categories: { name: string; slug: string }[] }) {
+type HeaderSite = { name: string; logoUrl: string; announcement: { on: boolean; text: string; href: string } };
+
+export function Header({ categories, site, pages }: { categories: { name: string; slug: string }[]; site: HeaderSite; pages: { slug: string; title: string }[] }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState(false);
   const { count, openDrawer } = useCart();
@@ -24,8 +27,14 @@ export function Header({ categories }: { categories: { name: string; slug: strin
   const path = usePathname();
   useEffect(() => { setOpen(false); setSearch(false); }, [path]);
 
+  const ann = site.announcement.on && site.announcement.text ? site.announcement : null;
   return (
     <>
+      {ann && (
+        <div className="bg-zinc-900 px-4 py-2 text-center text-[13px] text-white">
+          {ann.href ? <Link href={ann.href} className="hover:underline">{ann.text}</Link> : ann.text}
+        </div>
+      )}
       <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white">
         {/* Mobile / tablet: menu + search | logo | cart */}
         <div className="relative mx-auto flex h-14 max-w-7xl items-center px-3 md:h-16 lg:hidden">
@@ -33,8 +42,8 @@ export function Header({ categories }: { categories: { name: string; slug: strin
             <button aria-label="Menu" className="p-2" onClick={() => setOpen(true)}><Icon name="menu" /></button>
             <button aria-label="Search" className="p-2" onClick={() => setSearch((s) => !s)}><Search size={20} strokeWidth={1.6} /></button>
           </div>
-          <Link href="/" className="absolute left-1/2 -translate-x-1/2 text-2xl font-black tracking-tight md:text-[28px]" aria-label="MotoPro home">
-            <span className="text-red-600">Moto</span>Pro
+          <Link href="/" className="absolute left-1/2 -translate-x-1/2 text-2xl font-black tracking-tight md:text-[28px]" aria-label={`${site.name} home`}>
+            <Logo name={site.name} logoUrl={site.logoUrl} />
           </Link>
           <div className="ml-auto flex items-center gap-1 text-sm">
             {cartBtn}
@@ -49,8 +58,8 @@ export function Header({ categories }: { categories: { name: string; slug: strin
             <Link href="/brands" className={path === "/brands" ? "border-b border-zinc-900 pb-0.5 text-zinc-900" : "hover:text-zinc-900"}>Brands</Link>
             <Link href="/#visit" className="hover:text-zinc-900">Showroom</Link>
           </nav>
-          <Link href="/" className="absolute left-1/2 -translate-x-1/2 text-[28px] font-black tracking-tight" aria-label="MotoPro home">
-            <span className="text-red-600">Moto</span>Pro
+          <Link href="/" className="absolute left-1/2 -translate-x-1/2 text-[28px] font-black tracking-tight" aria-label={`${site.name} home`}>
+            <Logo name={site.name} logoUrl={site.logoUrl} />
           </Link>
           <div className="ml-auto flex items-center gap-3 text-[13px] text-zinc-800">
             <Link href="/track" className="hover:underline">Track Order</Link>
@@ -94,7 +103,7 @@ export function Header({ categories }: { categories: { name: string; slug: strin
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
           <nav className="relative flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto bg-white shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-zinc-200 px-4">
-              <span className="text-xl font-black"><span className="text-red-600">Moto</span>Pro</span>
+              <span className="text-xl font-black"><Logo name={site.name} logoUrl={site.logoUrl} /></span>
               <button aria-label="Close menu" className="p-2" onClick={() => setOpen(false)}><Icon name="close" /></button>
             </div>
             <Link href="/" className="drawer-link">Home</Link>
@@ -107,6 +116,7 @@ export function Header({ categories }: { categories: { name: string; slug: strin
             <div className="px-4 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-zinc-400">Help</div>
             <Link href="/track" className="drawer-link">Track your order</Link>
             <Link href="/#visit" className="drawer-link">Visit our showroom</Link>
+            {pages.map((p) => <Link key={p.slug} href={`/${p.slug}`} className="drawer-link">{p.title}</Link>)}
           </nav>
         </div>
       )}

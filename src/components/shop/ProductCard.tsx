@@ -20,6 +20,8 @@ export function WarrantyBadge({ months, big }: { months: number; big?: boolean }
 
 /** Local photos (/products/x.png) have small WebP copies made by scripts/optimize-images.mjs. */
 function variants(url: string) {
+  const up = /^\/uploads\/([\w.-]+\.webp)$/i.exec(url); // photos uploaded in admin (made in 3 sizes on upload)
+  if (up) return { small: `/uploads/w400/${up[1]}`, srcSet: `/uploads/w400/${up[1]} 400w, /uploads/w800/${up[1]} 800w` };
   const m = /^\/products\/([^/]+)\.(png|jpe?g|webp)$/i.exec(url);
   if (!m) return null;
   return { small: `/products/w400/${m[1]}.webp`, srcSet: `/products/w400/${m[1]}.webp 400w, /products/w800/${m[1]}.webp 800w` };

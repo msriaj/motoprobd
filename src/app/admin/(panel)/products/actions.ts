@@ -6,29 +6,48 @@ import { requireUser, MANAGERS } from "@/lib/auth";
 import { back, errMsg } from "@/lib/flash";
 import { slugify } from "@/lib/format";
 import { changeStock } from "@/lib/services/stock";
+import { saveProductPhoto } from "@/lib/uploads";
 
 const productSchema = z.object({
   name: z.string().trim().min(2, "Name is required"),
-  sku: z.string().trim().min(1, "SKU is required").toUpperCase(),
+  sku: z.string().trim().toUpperCase().default(""), // blank = made automatically
   barcode: z.string().trim().optional().transform((v) => v || null),
   categoryId: z.string().min(1, "Choose a category"),
   brand: z.string().trim().default(""),
   compatibleBikes: z.string().trim().default(""),
   description: z.string().trim().default(""),
-  costPrice: z.coerce.number().min(0),
+  costPrice: z.coerce.number().min(0).default(0), // only used when creating; afterwards cost comes from purchases (keeps the books right)
   salePrice: z.coerce.number().positive("Sale price must be more than 0"),
   comparePrice: z.preprocess((v) => (v === "" || v == null ? null : v), z.coerce.number().positive().nullable()),
   warrantyMonths: z.coerce.number().int().min(0).default(0),
   sizes: z.string().trim().default("").transform((v) => v.split(",").map((x) => x.trim().toUpperCase()).filter(Boolean).join(", ")),
   reorderLevel: z.coerce.number().int().min(0),
-  imageUrl: z.string().trim().refine((v) => /^\/products\/[\w.-]+$/.test(v) || /^https:\/\/[^/]/.test(v), "Image must be a /products/… path or an https:// link").optional().or(z.literal("")).transform((v) => v || null),
   isActive: z.boolean(),
   featured: z.boolean(),
 });
 
 function parse(fd: FormData) {
-  const o = Object.fromEntries(fd);
-  return productSchema.parse({ ...o, isActive: fd.get("isActive") === "on", featured: fd.get("featured") === "on" });
+  const o = Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === "string"));
+  const d = productSchema.parse({ ...o, isActive: fd.get("isActive") === "on", featured: fd.get("featured") === "on" });
+  if (d.comparePrice !== null && d.comparePrice <= d.salePrice) d.comparePrice = null; // an "old price" lower than the price makes no sense
+  return d;
+}
+
+/** SKU from the category, e.g. Brake System → BRA-0007 (next free number). */
+async function autoSku(categoryId: string) {
+  const c = await db.category.findUniqueOrThrow({ where: { id: categoryId } });
+  const prefix = c.slug.replace(/[^a-z]/g, "").slice(0, 3).toUpperCase() || "PRD";
+  const n = await db.product.count({ where: { sku: { startsWith: `${prefix}-` } } });
+  for (let i = n + 1; ; i++) {
+    const sku = `${prefix}-${String(i).padStart(4, "0")}`;
+    if (!(await db.product.findUnique({ where: { sku } }))) return sku;
+  }
+}
+
+/** New photo uploaded → resized copies; "remove" ticked → no photo; otherwise keep the current one. */
+async function photo(fd: FormData, sku: string, current: string | null) {
+  if (fd.get("photo_remove") === "on") return null;
+  return (await saveProductPhoto(fd.get("photo"), sku)) ?? current;
 }
 
 export async function createProduct(fd: FormData) {
@@ -36,9 +55,11 @@ export async function createProduct(fd: FormData) {
   let id = "", err = "";
   try {
     const d = parse(fd);
+    if (!d.sku) d.sku = await autoSku(d.categoryId);
     const opening = Math.max(0, Math.floor(Number(fd.get("openingStock") || 0)));
+    const imageUrl = await photo(fd, d.sku, null);
     const p = await db.$transaction(async (tx) => {
-      const p = await tx.product.create({ data: { ...d, slug: `${slugify(`${d.brand} ${d.name}`)}-${d.sku.toLowerCase()}` } });
+      const p = await tx.product.create({ data: { ...d, imageUrl, slug: `${slugify(`${d.brand} ${d.name}`)}-${d.sku.toLowerCase()}` } });
       if (opening > 0) await changeStock(tx, { productId: p.id, change: opening, type: "OPENING", note: "Opening stock", userId: user.id });
       return p;
     });
@@ -52,7 +73,14 @@ export async function createProduct(fd: FormData) {
 export async function updateProduct(id: string, fd: FormData) {
   await requireUser(MANAGERS);
   let err = "";
-  try { await db.product.update({ where: { id }, data: parse(fd) }); }
+  try {
+    const d = parse(fd);
+    const cur = await db.product.findUniqueOrThrow({ where: { id } });
+    if (!d.sku) d.sku = cur.sku;
+    const { costPrice: _ignored, ...rest } = d; // cost is changed by Purchases / stock adjustments, not by editing
+    void _ignored;
+    await db.product.update({ where: { id }, data: { ...rest, imageUrl: await photo(fd, d.sku, cur.imageUrl) } });
+  }
   catch (e) { err = errMsg(e).includes("Unique") ? "SKU or barcode already exists" : errMsg(e); }
   if (err) back(`/admin/products/${id}`, { err });
   revalidatePath("/admin/products"); revalidatePath("/shop");

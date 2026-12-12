@@ -9,7 +9,8 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { toNum } from "@/lib/format";
-import { SITE, tk } from "@/lib/site";
+import { tk } from "@/lib/site";
+import { getSite } from "@/lib/cms";
 import { ProductCard, ProductImage, Price, WarrantyBadge } from "@/components/shop/ProductCard";
 import { ProductRow } from "@/components/shop/ProductRow";
 import { AddToCart } from "@/components/shop/cart";
@@ -27,18 +28,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-const FAQ = [
+const faq = (site: { address: string; hours: string }) => [
   ["How fast is delivery?", "Inside Dhaka usually 1–2 days (TK 70). Outside Dhaka 2–4 days (TK 130). Free delivery on orders over TK 5,000."],
   ["Can I pay cash on delivery?", "Yes. Pay the delivery person when you receive the parcel. Online payment with bKash, Nagad, Rocket and cards is also supported."],
   ["Will this part fit my bike?", "Check the “Fits” box above. Not sure? Tap the help button or visit our showroom with your bike model and year."],
   ["What is the exchange policy?", "Unused parts in original packaging can be exchanged within 7 days with the invoice. Electrical parts are exchanged only if faulty."],
-  ["Can I pick up from the showroom?", `Yes — ${SITE.address}, ${SITE.hours}.`],
+  ["Can I pick up from the showroom?", `Yes — ${site.address}, ${site.hours}.`],
 ];
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
-  const brand = await brandByName(p.brand);
+  const [brand, site] = await Promise.all([brandByName(p.brand), getSite()]);
   const related = await db.product.findMany({ where: { categoryId: p.categoryId, isActive: true, id: { not: p.id } }, include: { category: true }, take: 8 });
   const price = toNum(p.salePrice), compare = p.comparePrice ? toNum(p.comparePrice) : null;
   const fits = p.sizes ? [] : p.compatibleBikes.split(",").map((s) => s.trim()).filter(Boolean);
@@ -108,7 +109,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <p className="whitespace-pre-line px-5 pb-5 text-sm leading-relaxed text-zinc-700">{p.description}</p>
             </details>
           )}
-          {FAQ.map(([q, a]) => (
+          {faq(site).map(([q, a]) => (
             <details key={q} className="group bg-[#f4f4f4]">
               <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-[15px]">{q}<Plus size={18} className="transition group-open:rotate-45" /></summary>
               <p className="px-5 pb-4 text-sm text-zinc-600">{a}</p>

@@ -39,9 +39,9 @@ export function SeeAll({ href, children }: { href: string; children: React.React
   return <div className="mt-6 text-center"><Link href={href} className="gp-btn-outline">{children}</Link></div>;
 }
 
-export function HelpButton() {
-  const wa = SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}` : null;
-  const tel = SITE.phone ? `tel:${SITE.phone}` : null;
+export function HelpButton({ site }: { site: { whatsapp: string; phone: string; address: string; hours: string } }) {
+  const wa = site.whatsapp ? `https://wa.me/${site.whatsapp}` : null;
+  const tel = site.phone ? `tel:${site.phone}` : null;
   return (
     <details className="help-fab group fixed bottom-5 right-5 z-40">
       <summary aria-label="Help" className="flex h-12 w-12 cursor-pointer list-none items-center justify-center rounded-full bg-red-600 text-white shadow-lg hover:bg-red-700">
@@ -50,8 +50,8 @@ export function HelpButton() {
       <div className="absolute bottom-14 right-0 w-64 space-y-2 rounded-md bg-white p-4 text-sm shadow-xl ring-1 ring-zinc-200">
         <div className="font-semibold">Need help choosing a part?</div>
         {wa && <a href={wa} target="_blank" rel="noopener" className="gp-btn w-full">WhatsApp us</a>}
-        {tel && <a href={tel} className="gp-btn-outline w-full">Call {SITE.phone}</a>}
-        <p className="text-xs text-zinc-500">Visit us: {SITE.address}<br />{SITE.hours}</p>
+        {tel && <a href={tel} className="gp-btn-outline w-full">Call {site.phone}</a>}
+        <p className="text-xs text-zinc-500">Visit us: {site.address}<br />{site.hours}</p>
       </div>
     </details>
   );

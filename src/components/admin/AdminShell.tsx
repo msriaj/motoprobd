@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, ScanBarcode, ShoppingCart, Receipt, Package, FolderTree, Truck, Factory, Users, Wallet, Landmark,
+  LayoutDashboard, ScanBarcode, ShoppingCart, Receipt, Package, FolderTree, Truck, Factory, Users, Wallet, Landmark, Globe, GalleryHorizontal, LayoutTemplate, FileText,
   ChartColumn, UserCog, Store, Bell, Menu, LogOut, Plus, Search, X, BadgeCheck, type LucideIcon,
 } from "lucide-react";
 
@@ -31,6 +31,12 @@ const SECTIONS: { title?: string; items: Item[] }[] = [
     { href: "/admin/expenses", label: "Expenses", icon: Wallet, roles: M },
     { href: "/admin/reports", label: "Reports", icon: ChartColumn, roles: M },
   ] },
+  { title: "Website", items: [
+    { href: "/admin/website", label: "Logo & shop info", icon: Globe, roles: M },
+    { href: "/admin/website/banners", label: "Home banners", icon: GalleryHorizontal, roles: M },
+    { href: "/admin/website/home", label: "Home sections", icon: LayoutTemplate, roles: M },
+    { href: "/admin/website/pages", label: "Pages", icon: FileText, roles: M },
+  ] },
   { title: "Settings", items: [{ href: "/admin/users", label: "Users & Roles", icon: UserCog, roles: ["ADMIN"] }] },
 ];
 
@@ -44,7 +50,7 @@ export function AdminShell({ user, pendingOrders, logout, children }: {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   useEffect(() => { setOpen(false); setMenu(false); }, [path]);
-  const isActive = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"));
+  const isActive = (href: string) => (href === "/admin" || href === "/admin/website" ? path === href : path === href || path.startsWith(href + "/"));
 
   const sidebar = (
     <div className="flex h-full flex-col">

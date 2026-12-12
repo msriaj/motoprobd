@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "./icons";
 
-/** art = icon name from ./icons */
-export type Slide = { eyebrow: string; title: string; sub: string; cta: string; href: string; bg: string; art: string };
+/** art = icon name from ./icons (used when there is no image); bg = theme classes */
+export type Slide = { eyebrow: string; title: string; sub: string; cta: string; href: string; bg: string; art: string; image?: string | null };
 
 export function Banner({ slides }: { slides: Slide[] }) {
   const [i, setI] = useState(0);
-  const n = slides.length;
+  const n = Math.max(slides.length, 1);
   useEffect(() => { const t = setInterval(() => setI((x) => (x + 1) % n), 6000); return () => clearInterval(t); }, [n]);
   const go = (d: number) => setI((x) => (x + d + n) % n);
   return (
@@ -23,7 +23,10 @@ export function Banner({ slides }: { slides: Slide[] }) {
                 <p className="mt-2 max-w-md text-sm opacity-80 md:text-base">{s.sub}</p>
                 <Link href={s.href} tabIndex={k === i ? 0 : -1} className="mt-4 inline-block rounded-sm bg-white/95 px-5 py-2 text-sm font-semibold text-zinc-900 shadow hover:bg-white">{s.cta}</Link>
               </div>
-              <Icon name={s.art} className="h-24 w-24 opacity-90 md:h-44 md:w-44" />
+              {s.image
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={s.image} alt="" loading={k === 0 ? "eager" : "lazy"} className="h-28 w-28 object-contain md:h-60 md:w-72" />
+                : <Icon name={s.art} className="h-24 w-24 opacity-90 md:h-44 md:w-44" />}
             </div>
           </div>
         ))}

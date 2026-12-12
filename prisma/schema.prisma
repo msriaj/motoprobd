@@ -372,3 +372,49 @@ model JournalLine {
 
   @@index([accountId])
 }
+
+// ---------------------------------------------------------------------------
+// Website CMS (admin → Website). See src/lib/cms.ts.
+// ---------------------------------------------------------------------------
+
+/// Key/value settings stored as JSON ("site" = logo, contact, SEO defaults; "home" = home sections).
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Banner {
+  id        String   @id @default(cuid())
+  eyebrow   String   @default("")
+  title     String
+  sub       String   @default("")
+  ctaLabel  String   @default("Shop now")
+  href      String   @default("/shop")
+  /// Picture shown on the right of the slide (uploaded); falls back to `icon`.
+  imageUrl  String?
+  icon      String   @default("bike")
+  /// dark | red | light | blue
+  theme     String   @default("dark")
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Page {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  /// Simple formatting: blank line = paragraph, "## " heading, "- " list, **bold**, [text](link)
+  body            String   @default("")
+  metaTitle       String   @default("")
+  metaDescription String   @default("")
+  /// Image used when the page is shared on Facebook/WhatsApp.
+  ogImage         String?
+  showInFooter    Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  published       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

@@ -1,0 +1,133 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { requireUser, MANAGERS } from "@/lib/auth";
+import { back, errMsg } from "@/lib/flash";
+import { slugify } from "@/lib/format";
+import { getSite, getHome, saveSetting, BANNER_THEMES, RESERVED_SLUGS } from "@/lib/cms";
+import { imageField } from "@/lib/uploads";
+
+const str = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
+const link = (v: string) => {
+  if (v && !/^\/[^\s]*$/.test(v) && !/^https?:\/\/[^\s"'<>]+$/.test(v)) throw new Error(`"${v}" must start with / or https://`);
+  return v;
+};
+const done = (path: string, err: string, ok: string) => { revalidatePath("/", "layout"); back(path, err ? { err } : { ok }); };
+
+// ---------------------------------------------------------------- logo & shop info
+export async function saveSiteSettings(fd: FormData) {
+  await requireUser(MANAGERS);
+  let err = "";
+  try {
+    const cur = await getSite();
+    const phone = str(fd, "phone", 20), whatsapp = str(fd, "whatsapp", 20).replace(/\D/g, "");
+    if (phone && !/^\+?[\d\s-]{6,20}$/.test(phone)) throw new Error("Phone number looks wrong");
+    if (whatsapp && !/^880\d{10}$/.test(whatsapp)) throw new Error("WhatsApp must be 880 followed by 10 digits, e.g. 8801712345678");
+    const email = str(fd, "email", 120);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Email looks wrong");
+    await saveSetting("site", {
+      name: str(fd, "name", 60) || cur.name,
+      logoUrl: (await imageField(fd, "logoUrl", "logo", cur.logoUrl || null)) ?? "",
+      tagline: str(fd, "tagline", 300),
+      address: str(fd, "address", 200), hours: str(fd, "hours", 100), phone, whatsapp, email,
+      mapQuery: str(fd, "mapQuery", 200),
+      facebook: link(str(fd, "facebook", 200)), instagram: link(str(fd, "instagram", 200)), youtube: link(str(fd, "youtube", 200)),
+      announcement: { on: fd.get("announcementOn") === "on", text: str(fd, "announcementText", 160), href: link(str(fd, "announcementHref", 200)) },
+      seo: {
+        title: str(fd, "seoTitle", 70) || cur.seo.title,
+        description: str(fd, "seoDescription", 170),
+        ogImage: (await imageField(fd, "ogImage", "share", cur.seo.ogImage || null)) ?? "",
+      },
+    });
+  } catch (e) { err = errMsg(e); }
+  done("/admin/website", err, "Saved — live on the website now");
+}
+
+// ---------------------------------------------------------------- banners
+export async function saveBanner(fd: FormData) {
+  await requireUser(MANAGERS);
+  const id = str(fd, "id", 40);
+  let err = "";
+  try {
+    const title = str(fd, "title", 120);
+    if (title.length < 2) throw new Error("Title is required");
+    const theme = str(fd, "theme", 20);
+    const cur = id ? await db.banner.findUniqueOrThrow({ where: { id } }) : null;
+    const data = {
+      eyebrow: str(fd, "eyebrow", 40), title, sub: str(fd, "sub", 200), ctaLabel: str(fd, "ctaLabel", 30) || "Shop now",
+      href: link(str(fd, "href", 200) || "/shop"), theme: theme in BANNER_THEMES ? theme : "dark", icon: str(fd, "icon", 30) || "bike",
+      imageUrl: await imageField(fd, "imageUrl", "banner", cur?.imageUrl ?? null),
+      active: fd.get("active") === "on",
+    };
+    if (cur) await db.banner.update({ where: { id }, data });
+    else await db.banner.create({ data: { ...data, sortOrder: ((await db.banner.aggregate({ _max: { sortOrder: true } }))._max.sortOrder ?? 0) + 1 } });
+  } catch (e) { err = errMsg(e); }
+  done("/admin/website/banners", err, "Banner saved");
+}
+
+export async function moveBanner(id: string, dir: -1 | 1) {
+  await requireUser(MANAGERS);
+  const list = await db.banner.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] });
+  const i = list.findIndex((b) => b.id === id), j = i + dir;
+  if (i >= 0 && j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]];
+  await db.$transaction(list.map((b, k) => db.banner.update({ where: { id: b.id }, data: { sortOrder: k + 1 } })));
+  done("/admin/website/banners", "", "Order changed");
+}
+
+export async function deleteBanner(id: string) {
+  await requireUser(MANAGERS);
+  await db.banner.delete({ where: { id } });
+  done("/admin/website/banners", "", "Banner deleted");
+}
+
+// ---------------------------------------------------------------- pages
+export async function savePage(fd: FormData) {
+  await requireUser(MANAGERS);
+  const id = str(fd, "id", 40);
+  let err = "", savedId = id;
+  try {
+    const title = str(fd, "title", 120);
+    if (title.length < 2) throw new Error("Title is required");
+    const slug = slugify(str(fd, "slug", 80) || title);
+    if (!slug || RESERVED_SLUGS.includes(slug)) throw new Error(`The address "/${slug}" is already used by the shop — choose another`);
+    const cur = id ? await db.page.findUniqueOrThrow({ where: { id } }) : null;
+    const data = {
+      title, slug, body: String(fd.get("body") ?? "").slice(0, 50_000),
+      metaTitle: str(fd, "metaTitle", 70), metaDescription: str(fd, "metaDescription", 170),
+      ogImage: await imageField(fd, "ogImage", "page", cur?.ogImage ?? null),
+      showInFooter: fd.get("showInFooter") === "on", published: fd.get("published") === "on",
+      sortOrder: Number(fd.get("sortOrder")) || 0,
+    };
+    savedId = cur ? (await db.page.update({ where: { id }, data })).id : (await db.page.create({ data })).id;
+  } catch (e) { err = errMsg(e).includes("Unique") ? "Another page already uses that address" : errMsg(e); }
+  done(savedId ? `/admin/website/pages/${savedId}` : "/admin/website/pages/new", err, "Page saved");
+}
+
+export async function deletePage(id: string) {
+  await requireUser(MANAGERS);
+  await db.page.delete({ where: { id } });
+  done("/admin/website/pages", "", "Page deleted");
+}
+
+// ---------------------------------------------------------------- home sections
+export async function saveHome(fd: FormData) {
+  await requireUser(MANAGERS);
+  let err = "";
+  try {
+    const cur = await getHome();
+    // Same number twice: the section you changed goes first (e.g. set "Shop by bike" to 1 → it becomes the top one).
+    const order = cur.sections
+      .map(({ key }, i) => { const pos = Number(fd.get(`pos_${key}`)) || 99; return { key, on: fd.get(`on_${key}`) === "on", pos, moved: pos !== i + 1 ? 0 : 1, i }; })
+      .sort((a, b) => a.pos - b.pos || a.moved - b.moved || a.i - b.i).map(({ key, on }) => ({ key, on }));
+    const bikes = String(fd.get("bikes") ?? "").split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((p) => p[0])
+      .slice(0, 12).map(([brand, tag = "", models = ""]) => ({ brand: brand.slice(0, 30), tag: tag.slice(0, 20), models: models.split(",").map((m) => m.trim()).filter(Boolean).slice(0, 8) }));
+    await saveSetting("home", { ...cur, sections: order, popularTitle: str(fd, "popularTitle", 60) || "Popular Parts", categoryRows: Math.min(8, Math.max(0, Number(fd.get("categoryRows")) || 0)), bikes });
+  } catch (e) { err = errMsg(e); }
+  done("/admin/website/home", err, "Home page updated");
+}
+
+export async function setFeatured(productId: string, featured: boolean) {
+  await requireUser(MANAGERS);
+  await db.product.update({ where: { id: productId }, data: { featured } });
+  done("/admin/website/home", "", featured ? "Added to Popular parts" : "Removed from Popular parts");
+}

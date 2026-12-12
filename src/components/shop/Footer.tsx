@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Banknote, ChevronDown, Clock, CreditCard, MapPin, Phone, RotateCcw, Truck } from "lucide-react";
 import { SITE } from "@/lib/site";
+import type { SiteSettings } from "@/lib/cms";
+import { Logo } from "./Logo";
 
 type Cat = { name: string; slug: string };
 
@@ -23,8 +25,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function Footer({ categories }: { categories: Cat[] }) {
-  const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`MotoPro, ${SITE.address}`)}`;
+export function Footer({ categories, site, pages }: { categories: Cat[]; site: SiteSettings; pages: { slug: string; title: string }[] }) {
+  const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapQuery ? `${site.name}, ${site.mapQuery}` : `${site.name}, ${site.address}`)}`;
+  const social = [["Facebook", site.facebook], ["Instagram", site.instagram], ["YouTube", site.youtube]].filter(([, u]) => u);
   return (
     <footer className="mt-16 bg-[#f4f4f4] text-sm text-zinc-700">
       {/* Service promises */}
@@ -49,12 +52,13 @@ export function Footer({ categories }: { categories: Cat[] }) {
 
       <div className="mx-auto max-w-7xl px-4 pt-8 md:grid md:grid-cols-4 md:gap-8 md:py-10">
         <div className="pb-4 md:pb-0">
-          <div className="text-2xl font-black text-zinc-900"><span className="text-red-600">Moto</span>Pro</div>
-          <p className="mt-2 leading-relaxed text-zinc-600">Genuine motorcycle parts, helmets & accessories for Bajaj, Yamaha, Honda, TVS, Suzuki, Hero and GPX.</p>
+          <div className="text-2xl font-black text-zinc-900"><Logo name={site.name} logoUrl={site.logoUrl} /></div>
+          {site.tagline && <p className="mt-2 leading-relaxed text-zinc-600">{site.tagline}</p>}
           <div className="mt-4 flex gap-2">
-            {SITE.phone && <a href={`tel:${SITE.phone}`} className="gp-btn-outline h-10 flex-1 gap-2 md:flex-none"><Phone size={16} /> Call us</a>}
+            {site.phone && <a href={`tel:${site.phone}`} className="gp-btn-outline h-10 flex-1 gap-2 md:flex-none"><Phone size={16} /> Call us</a>}
             <a href={map} target="_blank" rel="noopener" className="gp-btn-outline h-10 flex-1 gap-2 md:flex-none"><MapPin size={16} /> Get directions</a>
           </div>
+          {social.length > 0 && <div className="mt-3 flex gap-3 text-[13px]">{social.map(([l, u]) => <a key={l} href={u} target="_blank" rel="noopener" className="underline hover:text-zinc-900">{l}</a>)}</div>}
         </div>
 
         <Section title="Shop">
@@ -70,14 +74,16 @@ export function Footer({ categories }: { categories: Cat[] }) {
             <li>Delivery: Inside Dhaka TK 70 · Outside TK 130</li>
             <li>Free delivery over TK 5,000</li>
             <li>7-day exchange with invoice</li>
+            {pages.map((p) => <li key={p.slug}><Link className="hover:text-zinc-900" href={`/${p.slug}`}>{p.title}</Link></li>)}
           </ul>
         </Section>
 
         <Section title="Showroom">
           <address className="space-y-2.5 not-italic md:space-y-2">
-            <a href={map} target="_blank" rel="noopener" className="flex gap-2 hover:text-zinc-900"><MapPin size={16} className="mt-0.5 shrink-0" />{SITE.address}, Bangladesh</a>
-            <div className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0" />{SITE.hours}</div>
-            {SITE.phone && <a href={`tel:${SITE.phone}`} className="flex gap-2 hover:text-zinc-900"><Phone size={16} className="mt-0.5 shrink-0" />{SITE.phone}</a>}
+            <a href={map} target="_blank" rel="noopener" className="flex gap-2 hover:text-zinc-900"><MapPin size={16} className="mt-0.5 shrink-0" />{site.address}, Bangladesh</a>
+            <div className="flex gap-2"><Clock size={16} className="mt-0.5 shrink-0" />{site.hours}</div>
+            {site.phone && <a href={`tel:${site.phone}`} className="flex gap-2 hover:text-zinc-900"><Phone size={16} className="mt-0.5 shrink-0" />{site.phone}</a>}
+            {site.email && <a href={`mailto:${site.email}`} className="block hover:text-zinc-900">{site.email}</a>}
           </address>
         </Section>
       </div>
@@ -91,7 +97,7 @@ export function Footer({ categories }: { categories: Cat[] }) {
               <span key={m} className="rounded-sm border border-zinc-300 bg-white px-2 py-0.5 text-[11px] text-zinc-700">{m}</span>
             ))}
           </div>
-          <div>© {new Date().getFullYear()} MotoPro · {SITE.domain}</div>
+          <div>© {new Date().getFullYear()} {site.name} · {SITE.domain}</div>
         </div>
       </div>
     </footer>
