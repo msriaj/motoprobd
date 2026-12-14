@@ -1,27 +1,18 @@
 import Link from "next/link";
-import { Banknote, ChevronDown, Clock, CreditCard, MapPin, Phone, RotateCcw, Truck } from "lucide-react";
+import { Banknote, Clock, CreditCard, MapPin, Phone, RotateCcw, Truck } from "lucide-react";
 import { SITE } from "@/lib/site";
 import type { SiteSettings } from "@/lib/cms";
 import { Logo } from "./Logo";
 
 type Cat = { name: string; slug: string };
 
+/** A footer column: always open. On phones the columns stack, separated by a line. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <>
-      {/* Phone: tap to open */}
-      <details className="group border-b border-zinc-300 md:hidden">
-        <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-[15px] font-medium">
-          {title}<ChevronDown size={18} className="text-zinc-500 transition group-open:rotate-180" />
-        </summary>
-        <div className="pb-4">{children}</div>
-      </details>
-      {/* Tablet / desktop: always open */}
-      <div className="hidden md:block">
-        <div className="mb-3 font-medium">{title}</div>
-        {children}
-      </div>
-    </>
+    <div className="border-t border-zinc-300 py-5 md:border-0 md:py-0">
+      <div className="mb-3 text-[15px] font-medium text-zinc-900 md:text-sm">{title}</div>
+      {children}
+    </div>
   );
 }
 
@@ -30,8 +21,8 @@ export function Footer({ categories, site, pages }: { categories: Cat[]; site: S
   const social = [["Facebook", site.facebook], ["Instagram", site.instagram], ["YouTube", site.youtube]].filter(([, u]) => u);
   return (
     <footer className="mt-16 bg-[#f4f4f4] text-sm text-zinc-700">
-      {/* Service promises */}
-      <div className="border-b border-zinc-200 bg-white">
+      {/* Service promises (tablet / desktop only; on phones it just adds scrolling) */}
+      <div className="hidden border-b border-zinc-200 bg-white md:block">
         <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-px bg-zinc-200 md:grid-cols-4">
           {[
             [Truck, "Delivery all over BD", "Free over TK 5,000"],
@@ -43,7 +34,7 @@ export function Footer({ categories, site, pages }: { categories: Cat[]; site: S
             return (
               <li key={t as string} className="flex items-center gap-3 bg-white px-4 py-4">
                 <Ico size={22} strokeWidth={1.6} className="shrink-0 text-zinc-800" />
-                <div><div className="text-[13px] font-medium text-zinc-900">{t as string}</div><div className="text-xs text-zinc-500">{s as string}</div></div>
+                <div><div className="text-[13px] font-medium text-zinc-900">{t as string}</div><div className="text-xs text-zinc-600">{s as string}</div></div>
               </li>
             );
           })}
@@ -90,7 +81,7 @@ export function Footer({ categories, site, pages }: { categories: Cat[]; site: S
 
       {/* Bottom bar: extra bottom padding on phones so the floating help button never covers it */}
       <div className="border-t border-zinc-200">
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-3 px-4 pb-24 pt-5 text-xs text-zinc-500 md:flex-row md:justify-between md:pb-5">
+        <div className="mx-auto flex max-w-7xl flex-col items-center gap-3 px-4 pb-24 pt-5 text-xs text-zinc-600 md:flex-row md:justify-between md:pb-5">
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="flex items-center gap-1"><CreditCard size={14} /> We accept</span>
             {["Cash on delivery", "bKash", "Nagad", "Visa", "Mastercard"].map((m) => (

@@ -33,23 +33,32 @@ export const SITE_DEFAULTS: SiteSettings = {
 /** Home page layout — edited in Admin → Website → Home sections. */
 export const HOME_SECTIONS = {
   categories: "Category tiles",
+  bikes: "Shop by bike",
   popular: "Popular parts (products marked Featured)",
   featuredPart: "Featured part spotlight",
   categoryRows: "Category product rows",
   brands: "Shop by brand",
-  bikes: "Shop by bike",
+  premium: "Premium aftermarket",
   visit: "Visit our showroom + map",
 } as const;
 export type SectionKey = keyof typeof HOME_SECTIONS;
 export type Bike = { brand: string; tag: string; models: string[] };
 /** "Visit our showroom" block; address, hours, phone and map location come from the shop info. */
 export type Showroom = { title: string; note: string; photos: string[]; map: boolean };
-export type HomeSettings = { sections: { key: SectionKey; on: boolean }[]; popularTitle: string; categoryRows: number; bikes: Bike[]; visit: Showroom };
+/** "Premium aftermarket" block: performance / upgrade brands, their parts in a row, and /shop?premium=1. */
+export type Premium = { title: string; sub: string; brands: string[] };
+export type HomeSettings = { sections: { key: SectionKey; on: boolean }[]; popularTitle: string; categoryRows: number; bikes: Bike[]; visit: Showroom; premium: Premium };
 
 export const HOME_DEFAULTS: HomeSettings = {
   sections: (Object.keys(HOME_SECTIONS) as SectionKey[]).map((key) => ({ key, on: true })),
   popularTitle: "Popular Parts",
   categoryRows: 4,
+  premium: {
+    title: "Premium Aftermarket",
+    sub: "Performance upgrades from racing brands: brakes, exhausts, suspension, filters and more.",
+    brands: ["Brembo", "Akrapovic", "SC Project", "RCB - Racing Boy", "Project One", "BRT - Bintang Racing Team", "Uma Racing", "Adelin",
+      "Rizoma", "ProTaper", "BMC", "Domino", "Hurricane Racing Performance", "Jom Thai", "Faito", "Motowolf", "Piranha", "Pirelli"],
+  },
   visit: { title: "Visit our Showroom", note: "Bring your bike model & year — we'll help you find the right part.", photos: [], map: true },
   bikes: [
     { brand: "Bajaj", tag: "Popular", models: ["Pulsar", "Discover", "Platina"] },
@@ -82,10 +91,17 @@ export const getSite = cache(async (): Promise<SiteSettings> => {
 export const getHome = cache(async (): Promise<HomeSettings> => {
   const row = await db.setting.findUnique({ where: { key: "home" } });
   const h = merge(HOME_DEFAULTS, row?.value);
-  // keep every known section exactly once (new sections appear at the end, switched on)
+  // keep every known section exactly once
   const seen = new Set<string>();
   const sections = h.sections.filter((s) => s.key in HOME_SECTIONS && !seen.has(s.key) && seen.add(s.key));
-  for (const key of Object.keys(HOME_SECTIONS) as SectionKey[]) if (!seen.has(key)) sections.push({ key, on: true });
+  // a section added in an update goes after the one before it in HOME_SECTIONS (else at the end), switched on
+  const keys = Object.keys(HOME_SECTIONS) as SectionKey[];
+  keys.forEach((key, i) => {
+    if (seen.has(key)) return;
+    const after = sections.findIndex((x) => x.key === keys[i - 1]);
+    sections.splice(after >= 0 ? after + 1 : sections.length, 0, { key, on: true });
+    seen.add(key);
+  });
   return { ...h, sections };
 });
 

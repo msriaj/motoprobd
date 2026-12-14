@@ -7,7 +7,7 @@ import type { Prisma } from "@prisma/client";
 export type SlipOrder = Prisma.OrderGetPayload<{ include: { items: { include: { product: { select: { sku: true } } } } } }>;
 
 const n = (v: number) => "TK " + Math.round(v).toLocaleString("en-IN");
-const AREA: Record<string, string> = { INSIDE_DHAKA: "Inside Dhaka", OUTSIDE_DHAKA: "Outside Dhaka" };
+const AREA: Record<string, string> = { INSIDE_DHAKA: "Inside Dhaka", OUTSIDE_DHAKA: "Outside Dhaka", PICKUP: "Showroom pickup" };
 
 /** One A4 page: packing list (top) + cut-off parcel label with COD amount (bottom). */
 export function PackingSlip({ o, site }: { o: SlipOrder; site: SiteSettings }) {

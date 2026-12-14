@@ -45,7 +45,7 @@ export function Price({ price, compare, center, big }: { price: number; compare?
   return (
     <div className={`flex flex-wrap items-baseline gap-x-3 ${center ? "justify-center" : ""}`}>
       <span className={big ? "text-xl" : "text-base"}>{tk(price)}</span>
-      {compare && compare > price && <span className={`text-zinc-500 line-through ${big ? "text-base" : "text-xs"}`}>{tk(compare)}</span>}
+      {compare && compare > price && <span className={`text-zinc-600 line-through ${big ? "text-base" : "text-xs"}`}>{tk(compare)}</span>}
     </div>
   );
 }
@@ -60,9 +60,9 @@ export function ProductCard({ p }: { p: P }) {
       <div className="px-4 pt-6 transition group-hover:scale-[1.03]"><ProductImage p={p} /></div>
       <div className="mt-3 flex flex-1 flex-col text-center">
         <h3 className="line-clamp-2 text-[15px] font-medium leading-snug text-zinc-900">{p.name}</h3>
-        <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">{p.brand} · {p.compatibleBikes}</p>
+        <p className="mt-0.5 line-clamp-1 text-xs text-zinc-600">{p.brand} · {p.compatibleBikes}</p>
         <div className="mt-auto pt-2"><Price price={price} compare={compare} center /></div>
-        {p.stock <= 0 && <div className="mt-1 text-xs text-red-600">Out of stock</div>}
+        {p.stock <= 0 && <div className="mt-1 text-xs text-amber-800">On request</div>}
       </div>
     </Link>
   );

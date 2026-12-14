@@ -41,7 +41,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <tr><td className="pt-2">Delivery</td><td className="pt-2 text-right">{tk(toNum(o.deliveryCharge))}</td></tr>
           <tr className="text-lg font-bold"><td>Total</td><td className="text-right">{tk(toNum(o.total))}</td></tr>
         </tbody></table>
-        <div className="mt-4 text-sm text-zinc-600"><b>Deliver to:</b> {o.name}, {o.address}<br /><b>Payment:</b> {o.paymentMethod === "COD" ? "Cash on delivery" : "Online (SSLCommerz)"}</div>
+        <div className="mt-4 text-sm text-zinc-600">
+          {o.area === "PICKUP" ? <><b>Pick up at:</b> our Sector 15, Uttara showroom ({o.name})</> : <><b>Deliver to:</b> {o.name}, {o.address}</>}<br />
+          <b>Payment:</b> {o.paymentMethod === "COD" ? (o.area === "PICKUP" ? "Pay at the showroom" : "Cash on delivery") : "Online (SSLCommerz)"}
+        </div>
+        {o.note.startsWith("ON REQUEST") && o.status === "PENDING" && (
+          <p className="mt-3 rounded-sm bg-amber-50 px-3 py-2 text-sm text-amber-900">Some parts are on request: we&apos;re sourcing them and will call you to confirm the price and timing.</p>
+        )}
       </div>
       <p className="mt-4 text-center text-sm text-zinc-500">Save this page link to track your order, or use <Link className="text-red-600" href="/track">Track order</Link> with your order number and phone.</p>
     </div>

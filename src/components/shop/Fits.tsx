@@ -36,7 +36,7 @@ export function Fits({ bikes }: { bikes: string[] }) {
           </div>
         </div>
       )}
-      <p className="mt-3 text-xs text-zinc-500">Not sure? Send us your bike model and year using the help button.</p>
+      <p className="mt-3 text-xs text-zinc-600">Not sure? Send us your bike model and year using the help button.</p>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { type SP, one } from "@/lib/flash";
 import { Truck } from "lucide-react";
 import { FilterBar } from "./FilterBar";
 import { brandByName } from "@/lib/brands";
-import { getSite } from "@/lib/cms";
+import { getHome, getSite } from "@/lib/cms";
 import { autoBrand, autoCategory, clip, metaTitle } from "@/lib/seo";
 
 const PER = 24;
@@ -21,17 +21,18 @@ const PRICE_RANGES: Record<string, { label: string; gte?: number; lt?: number }>
 
 export async function generateMetadata({ searchParams }: { searchParams: SP }): Promise<Metadata> {
   const sp = await searchParams;
-  const q = one(sp.q), cat = one(sp.cat), brand = one(sp.brand);
+  const q = one(sp.q), cat = one(sp.cat), brand = one(sp.brand), premium = one(sp.premium) === "1";
   const [c, site] = await Promise.all([cat ? db.category.findUnique({ where: { slug: cat } }) : null, getSite()]);
   const b = !c && brand ? await brandByName(brand) : null;
   const s = site.seo;
   const auto = c ? autoCategory(c, site.name) : b ? autoBrand(b, site.name)
     : q ? { title: `${clip(q, 40)} parts price in BD`, description: "" }
+    : premium ? { title: "Premium aftermarket motorcycle parts in Bangladesh", description: "Performance upgrades from racing brands like Brembo, Akrapovic, Racing Boy and Project One, with prices in Bangladesh. Cash on delivery all over BD." }
     : { title: "Shop motorcycle parts online", description: "Browse genuine motorcycle parts, helmets and accessories with prices in Bangladesh. Cash on delivery all over BD." };
-  const customTitle = c ? c.metaTitle : b ? b.metaTitle : q ? "" : s.shopTitle;
-  const description = (c ? c.metaDescription : b ? b.metaDescription : q ? "" : s.shopDescription) || auto.description || undefined;
+  const customTitle = c ? c.metaTitle : b ? b.metaTitle : q || premium ? "" : s.shopTitle;
+  const description = (c ? c.metaDescription : b ? b.metaDescription : q || premium ? "" : s.shopDescription) || auto.description || undefined;
   const title = metaTitle(customTitle, auto.title);
-  const canonical = c ? `/shop?cat=${cat}` : b ? `/shop?brand=${encodeURIComponent(b.name)}` : "/shop";
+  const canonical = c ? `/shop?cat=${cat}` : b ? `/shop?brand=${encodeURIComponent(b.name)}` : premium && !q ? "/shop?premium=1" : "/shop";
   const og = { title: customTitle || `${auto.title} | ${site.name}`, description, url: canonical };
   return {
     title, description, alternates: { canonical },
@@ -43,13 +44,15 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
 export default async function Shop({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const q = one(sp.q).trim(), cat = one(sp.cat), sort = one(sp.sort), brand = one(sp.brand), price = one(sp.price), stock = one(sp.stock), sale = one(sp.sale);
+  const premium = one(sp.premium) === "1" ? "1" : "";
+  const premiumBrands = premium ? (await getHome()).premium.brands : [];
   const page = Math.max(1, Number(one(sp.page)) || 1);
   const words = q.split(/\s+/).filter(Boolean).slice(0, 5);
   const range = PRICE_RANGES[price];
   const where: Prisma.ProductWhereInput = {
     isActive: true,
     ...(cat ? { category: { slug: cat } } : {}),
-    ...(brand ? { brand: { equals: brand, mode: "insensitive" as const } } : {}),
+    ...(brand ? { brand: { equals: brand, mode: "insensitive" as const } } : premium ? { brand: { in: premiumBrands, mode: "insensitive" as const } } : {}),
     ...(range ? { salePrice: { ...(range.gte !== undefined ? { gte: range.gte } : {}), ...(range.lt !== undefined ? { lt: range.lt } : {}) } } : {}),
     ...(stock === "1" ? { stock: { gt: 0 } } : {}),
     ...(sale === "1" ? { comparePrice: { not: null } } : {}),
@@ -61,8 +64,31 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
   };
   const orderBy: Prisma.ProductOrderByWithRelationInput =
     sort === "price_asc" ? { salePrice: "asc" } : sort === "price_desc" ? { salePrice: "desc" } : sort === "name" ? { name: "asc" } : { createdAt: "desc" };
+  // Searches with no sort chosen: best match first (words in the name count most), in stock breaks ties.
+  const bestMatch = words.length > 0 && !sort;
+  const pageItems = async () => {
+    if (!bestMatch) {
+      // Parts with a photo come first, then those still waiting for one (same order inside each group).
+      const withPhoto: Prisma.ProductWhereInput = { AND: [where, { imageUrl: { not: null } }] };
+      const noPhoto: Prisma.ProductWhereInput = { AND: [where, { imageUrl: null }] };
+      const skip = (page - 1) * PER;
+      const nPhoto = await db.product.count({ where: withPhoto });
+      const first = skip < nPhoto ? await db.product.findMany({ where: withPhoto, include: { category: true }, orderBy, skip, take: PER }) : [];
+      const rest = PER - first.length;
+      const second = rest > 0 ? await db.product.findMany({ where: noPhoto, include: { category: true }, orderBy, skip: Math.max(0, skip - nPhoto), take: rest }) : [];
+      return [...first, ...second];
+    }
+    const rows = await db.product.findMany({ where, select: { id: true, name: true, brand: true, compatibleBikes: true, stock: true, imageUrl: true }, take: 2000 });
+    const res = words.map((w) => new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"));
+    const score = (r: (typeof rows)[number]) =>
+      res.reduce((n, re) => n + (re.test(r.name) ? 3 : re.test(r.brand) || re.test(r.compatibleBikes) ? 1 : 0), 0) + (r.stock > 0 ? 0.5 : 0) + (r.imageUrl ? 0.25 : 0);
+    const ids = rows.map((r) => ({ id: r.id, s: score(r), n: r.name })).sort((a, b) => b.s - a.s || a.n.localeCompare(b.n))
+      .slice((page - 1) * PER, page * PER).map((r) => r.id);
+    const got = await db.product.findMany({ where: { id: { in: ids } }, include: { category: true } });
+    return ids.map((id) => got.find((g) => g.id === id)!).filter(Boolean);
+  };
   const [items, count, cats, brands] = await Promise.all([
-    db.product.findMany({ where, include: { category: true }, orderBy, skip: (page - 1) * PER, take: PER }),
+    pageItems(),
     db.product.count({ where }),
     db.category.findMany({ where: { products: { some: { isActive: true } } }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
     db.product.findMany({ where: { isActive: true }, distinct: ["brand"], select: { brand: true }, orderBy: { brand: "asc" } }),
@@ -70,11 +96,12 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
   const active = cats.find((c) => c.slug === cat);
   const brandRow = brand ? await brandByName(brand) : null;
   const brandName = brandRow?.name ?? brand;
-  const title = active ? active.name : brand ? brandName : q ? `“${q}”` : "All Parts";
-  const qs = new URLSearchParams({ q, cat, sort, brand, price, stock, sale }).toString();
+  const premiumTitle = premium ? (await getHome()).premium.title : "";
+  const title = active ? active.name : brand ? brandName : q ? `“${q}”` : premium ? premiumTitle : "All Parts";
+  const qs = new URLSearchParams({ q, cat, sort, brand, price, stock, sale, premium }).toString();
   return (
     <>
-      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, ...(active ? [{ label: active.name }] : brand ? [{ label: "Brands", href: "/brands" }, { label: brandName }] : q ? [{ label: `Search: ${q}` }] : [])]} />
+      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, ...(active ? [{ label: active.name }] : brand ? [{ label: "Brands", href: "/brands" }, { label: brandName }] : q ? [{ label: `Search: ${q}` }] : premium ? [{ label: premiumTitle }] : [])]} />
       {brandRow?.logoUrl && !active && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={brandRow.logoUrl} alt={`${brandRow.name} logo`} className="mx-auto mt-2 h-14 max-w-[200px] object-contain" />
@@ -82,14 +109,15 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
       <PageTitle sub={`${count} product${count === 1 ? "" : "s"}`}>{title}</PageTitle>
       <div className="mx-auto max-w-7xl px-4">
         <FilterBar categories={cats} brands={brands.map((b) => b.brand).filter(Boolean)} ranges={Object.fromEntries(Object.entries(PRICE_RANGES).map(([k, v]) => [k, v.label]))}
-          values={{ q, cat, sort, brand, price, stock, sale }} />
-        <div className="my-5 flex items-center justify-center gap-2 border border-sky-200 bg-sky-50 px-4 py-3 text-center text-sm text-sky-900">
+          values={{ q, cat, sort, brand, price, stock, sale, premium }} />
+        <div className="my-5 hidden items-center justify-center gap-2 border border-sky-200 sm:flex bg-sky-50 px-4 py-3 text-center text-sm text-sky-900">
           <Truck size={18} className="shrink-0" /> Cash on delivery all over Bangladesh · Free delivery over TK 5,000 · Pick up from our Sector 15, Uttara showroom
         </div>
+        <h2 className="sr-only">Products</h2>
         {items.length ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">{items.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-0 md:grid-cols-3 lg:grid-cols-4">{items.map((p) => <ProductCard key={p.id} p={p} />)}</div>
         ) : (
-          <div className="border border-dashed border-zinc-300 p-12 text-center text-zinc-500">No parts found. Try another bike model, or tap the help button — we can source it for you.</div>
+          <div className="mt-4 border border-dashed border-zinc-300 p-12 text-center text-zinc-600 sm:mt-0">No parts found. Try another bike model, or tap the help button — we can source it for you.</div>
         )}
         <ShopPager page={page} pages={Math.ceil(count / PER)} total={count} per={PER} base={`/shop?${qs}`} />
       </div>

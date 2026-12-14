@@ -5,6 +5,7 @@ const prod = process.env.NODE_ENV === "production";
 // Content-Security-Policy (production only; dev tooling needs eval). Next.js inlines small boot scripts,
 // so script-src keeps 'unsafe-inline'; untrusted text is escaped (see src/lib/jsonld.ts).
 // form-action allows SSLCommerz because checkout redirects there after the form is submitted.
+// frame-src allows only the Google Maps embed of the showroom (home page "Visit our Showroom", desktop).
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
@@ -12,6 +13,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self'",
+  "frame-src https://www.google.com https://maps.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "object-src 'none'",

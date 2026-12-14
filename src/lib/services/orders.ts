@@ -9,11 +9,14 @@ import { returnWholeSale, REFUND_METHODS } from "./returns";
 import { post, postSale, methodAccount, acct } from "./ledger";
 import { createExpense } from "./expenses";
 
-export const DELIVERY = { INSIDE_DHAKA: 70, OUTSIDE_DHAKA: 130 } as const;
+export const DELIVERY = { INSIDE_DHAKA: 70, OUTSIDE_DHAKA: 130, PICKUP: 0 } as const;
+export const AREA_LABEL: Record<string, string> = { INSIDE_DHAKA: "Inside Dhaka", OUTSIDE_DHAKA: "Outside Dhaka", PICKUP: "Showroom pickup" };
+/** Parts not in stock can be ordered "on request" (we source them), up to this many each. */
+export const REQUEST_MAX = 5;
 export const FREE_DELIVERY_OVER = 5000;
 
 export function deliveryCharge(area: string, subtotal: number) {
-  if (subtotal >= FREE_DELIVERY_OVER) return 0;
+  if (area === "PICKUP" || subtotal >= FREE_DELIVERY_OVER) return 0;
   return area === "INSIDE_DHAKA" ? DELIVERY.INSIDE_DHAKA : DELIVERY.OUTSIDE_DHAKA;
 }
 
@@ -21,13 +24,13 @@ export const checkoutSchema = z.object({
   name: z.string().trim().min(2, "Enter your name").max(100),
   phone: z.string().trim().regex(/^01\d{9}$/, "Phone must be 11 digits starting with 01"),
   email: z.string().trim().email("Invalid email").optional().or(z.literal("")),
-  address: z.string().trim().min(5, "Enter full address").max(300),
-  area: z.enum(["INSIDE_DHAKA", "OUTSIDE_DHAKA"]),
+  address: z.string().trim().max(300).optional().default(""),
+  area: z.enum(["INSIDE_DHAKA", "OUTSIDE_DHAKA", "PICKUP"]),
   note: z.string().trim().max(300).optional().default(""),
   paymentMethod: z.enum(["COD", "SSLCOMMERZ"]),
   items: z.array(z.object({ productId: z.string().min(1), qty: z.number().int().positive().max(50), size: z.string().trim().max(10).optional() })).min(1, "Cart is empty").max(50, "Too many different items in one order"),
 });
-export type CheckoutInput = z.infer<typeof checkoutSchema>;
+export type CheckoutInput = z.input<typeof checkoutSchema>;
 
 /** Creates a PENDING order. Stock is only deducted when the order is confirmed/paid. */
 export async function placeOrder(input: CheckoutInput) {
@@ -39,9 +42,15 @@ export async function placeOrder(input: CheckoutInput) {
     const byId = new Map(products.map((p) => [p.id, p]));
     const wanted = new Map<string, number>();
     for (const i of data.items) wanted.set(i.productId, (wanted.get(i.productId) ?? 0) + i.qty);
+    if (data.area !== "PICKUP" && data.address.length < 5) throw new Error("Enter your full address");
+    const requested: string[] = [];
     for (const [id, qty] of wanted) {
       const p = byId.get(id)!;
-      if (p.stock < qty) throw new Error(`Only ${p.stock} left of "${p.name}"`);
+      if (p.stock <= 0) { // not on the shelf: order on request, we source it and call first
+        if (qty > REQUEST_MAX) throw new Error(`You can order up to ${REQUEST_MAX} of "${p.name}" on request`);
+        if (data.paymentMethod !== "COD") throw new Error("Parts on request are paid cash on delivery. Please choose Cash on Delivery.");
+        requested.push(`${p.name} × ${qty}`);
+      } else if (p.stock < qty) throw new Error(`Only ${p.stock} left of "${p.name}"`);
     }
     const lines = data.items.map((i) => {
       const p = byId.get(i.productId)!;
@@ -64,7 +73,9 @@ export async function placeOrder(input: CheckoutInput) {
     return tx.order.create({
       data: {
         orderNo, customerId: customer.id, name: data.name, phone: data.phone, email: data.email || null,
-        address: data.address, area: data.area, note: data.note ?? "",
+        address: data.area === "PICKUP" ? data.address || "Pickup from showroom" : data.address, area: data.area,
+        // staff see which parts must be sourced before they can confirm the order
+        note: [requested.length ? `ON REQUEST (source first): ${requested.join("; ")}` : "", data.note ?? ""].filter(Boolean).join(" | ").slice(0, 1000),
         subtotal, deliveryCharge: delivery, total: subtotal + delivery,
         paymentMethod: data.paymentMethod,
         tranId: data.paymentMethod === "SSLCOMMERZ" ? randomUUID() : null, // random: callbacks can't be guessed

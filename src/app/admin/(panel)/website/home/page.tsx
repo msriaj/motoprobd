@@ -41,6 +41,18 @@ export default async function HomeSections({ searchParams }: { searchParams: SP 
             <div><label className="label" htmlFor="popularTitle">&quot;Popular parts&quot; heading</label><input id="popularTitle" className="input" name="popularTitle" defaultValue={h.popularTitle} maxLength={60} /></div>
             <div><label className="label" htmlFor="categoryRows">Category rows to show</label><input id="categoryRows" className="input" type="number" min={0} max={8} name="categoryRows" defaultValue={h.categoryRows} /></div>
           </div>
+          <div className="space-y-2 rounded-md border border-zinc-200 p-3">
+            <div className="text-sm font-medium">Premium aftermarket</div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><label className="label" htmlFor="premiumTitle">Heading</label><input id="premiumTitle" className="input" name="premiumTitle" defaultValue={h.premium.title} maxLength={60} /></div>
+              <div><label className="label" htmlFor="premiumSub">Line under it</label><input id="premiumSub" className="input" name="premiumSub" defaultValue={h.premium.sub} maxLength={160} /></div>
+            </div>
+            <div>
+              <label className="label" htmlFor="premiumBrands">Brands</label>
+              <textarea id="premiumBrands" className="input text-[13px]" rows={3} name="premiumBrands" defaultValue={h.premium.brands.join(", ")} />
+              <p className="mt-1 text-xs text-zinc-500">Comma-separated, spelled as on the products. Their parts fill the row and the &quot;See all&quot; page.</p>
+            </div>
+          </div>
           <div>
             <label className="label" htmlFor="bikes">Shop by bike</label>
             <textarea id="bikes" className="input font-mono text-[13px]" rows={7} name="bikes" defaultValue={h.bikes.map((b) => `${b.brand} | ${b.tag} | ${b.models.join(", ")}`).join("\n")} />

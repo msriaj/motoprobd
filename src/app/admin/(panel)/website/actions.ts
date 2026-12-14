@@ -118,7 +118,12 @@ export async function saveHome(fd: FormData) {
       .sort((a, b) => a.pos - b.pos || a.moved - b.moved || a.i - b.i).map(({ key, on }) => ({ key, on }));
     const bikes = String(fd.get("bikes") ?? "").split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((p) => p[0])
       .slice(0, 12).map(([brand, tag = "", models = ""]) => ({ brand: brand.slice(0, 30), tag: tag.slice(0, 20), models: models.split(",").map((m) => m.trim()).filter(Boolean).slice(0, 8) }));
-    await saveSetting("home", { ...cur, sections: order, popularTitle: str(fd, "popularTitle", 60) || "Popular Parts", categoryRows: Math.min(8, Math.max(0, Number(fd.get("categoryRows")) || 0)), bikes });
+    const premium = {
+      title: str(fd, "premiumTitle", 60) || "Premium Aftermarket",
+      sub: str(fd, "premiumSub", 160),
+      brands: [...new Set(String(fd.get("premiumBrands") ?? "").split(/[,\n]/).map((b) => b.trim().slice(0, 40)).filter(Boolean))].slice(0, 40),
+    };
+    await saveSetting("home", { ...cur, sections: order, popularTitle: str(fd, "popularTitle", 60) || "Popular Parts", categoryRows: Math.min(8, Math.max(0, Number(fd.get("categoryRows")) || 0)), bikes, premium });
   } catch (e) { err = errMsg(e); }
   done("/admin/website/home", err, "Home page updated");
 }

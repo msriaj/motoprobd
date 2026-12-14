@@ -1,8 +1,9 @@
 "use client";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, SlidersHorizontal } from "lucide-react";
 
-type V = { q: string; cat: string; sort: string; brand: string; price: string; stock: string; sale: string };
+type V = { q: string; cat: string; sort: string; brand: string; price: string; stock: string; sale: string; premium: string };
 
 /** GP-shop style select: filled light grey, no border, small chevron. */
 function Select({ label, value, onChange, className = "", children }: { label: string; value: string; onChange: (v: string) => void; className?: string; children: React.ReactNode }) {
@@ -36,18 +37,21 @@ export function FilterBar({ categories, brands, ranges, values }: { categories: 
     const qs = new URLSearchParams(Object.entries(next).filter(([, x]) => x)).toString();
     router.push(`/shop${qs ? `?${qs}` : ""}`);
   };
-  const hasFilter = values.cat || values.brand || values.price || values.stock || values.sale || values.q;
+  const hasFilter = values.premium || values.cat || values.brand || values.price || values.stock || values.sale || values.q;
+  const active = [values.cat, values.brand, values.price, values.stock, values.sale].filter(Boolean).length;
+  // Phones: filters fold into one button so the products start on the first screen.
+  const [open, setOpen] = useState(false);
   return (
     <div className="border border-zinc-200 px-3 py-2.5 lg:flex lg:items-center lg:gap-3">
-      <div className="grid grid-cols-2 items-center gap-2.5 sm:grid-cols-3 lg:flex lg:flex-1 lg:gap-3">
-        <span className="col-span-2 whitespace-nowrap text-base text-zinc-900 sm:col-span-3 lg:col-span-1">Filter by:</span>
-        <Select label="Category" className="lg:w-44" value={values.cat} onChange={(v) => set("cat", v)}>
+      <div id="shop-filters" className={`${open ? "grid" : "hidden"} mb-2.5 grid-cols-2 items-center gap-2.5 sm:mb-0 sm:grid sm:grid-cols-3 lg:flex lg:min-w-0 lg:flex-1 lg:gap-3`}>
+        <span className="col-span-2 hidden whitespace-nowrap text-base text-zinc-900 sm:col-span-3 sm:block lg:col-span-1">Filter by:</span>
+        <Select label="Category" className="lg:w-44 lg:min-w-0 lg:shrink" value={values.cat} onChange={(v) => set("cat", v)}>
           <option value="">All Categories</option>{categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
         </Select>
-        <Select label="Brand" className="lg:w-40" value={values.brand} onChange={(v) => set("brand", v)}>
+        <Select label="Brand" className="lg:w-40 lg:min-w-0 lg:shrink" value={values.brand} onChange={(v) => set("brand", v)}>
           <option value="">All Brands</option>{brands.map((b) => <option key={b} value={b}>{b}</option>)}
         </Select>
-        <Select label="Price range" className="col-span-2 sm:col-span-1 lg:w-44" value={values.price} onChange={(v) => set("price", v)}>
+        <Select label="Price range" className="col-span-2 sm:col-span-1 lg:w-44 lg:min-w-0 lg:shrink" value={values.price} onChange={(v) => set("price", v)}>
           <option value="">Any Price Range</option>{Object.entries(ranges).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </Select>
         <div className="col-span-2 flex items-center gap-4 sm:col-span-3 lg:col-span-1">
@@ -58,10 +62,14 @@ export function FilterBar({ categories, brands, ranges, values }: { categories: 
           {hasFilter && <button type="button" className="text-base text-[#0078cf] hover:underline" onClick={() => router.push("/shop")}>Reset</button>}
         </div>
       </div>
-      <div className="mt-2.5 flex items-center gap-3 border-t border-zinc-200 pt-2.5 lg:mt-0 lg:self-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-        <span className="whitespace-nowrap text-base text-zinc-900">Sort by:</span>
-        <Select label="Sort" className="flex-1 lg:w-44 lg:flex-none" value={values.sort} onChange={(v) => set("sort", v)}>
-          <option value="">Newest</option><option value="price_asc">Price: Low to High</option><option value="price_desc">Price: High to Low</option><option value="name">Name</option>
+      <div className={`flex items-center gap-3 sm:mt-2.5 sm:border-t sm:border-zinc-200 sm:pt-2.5 lg:mt-0 lg:shrink-0 lg:self-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0 ${open ? "border-t border-zinc-200 pt-2.5" : ""}`}>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="shop-filters"
+          className="flex h-10 shrink-0 items-center gap-2 rounded-md border border-zinc-300 px-3 text-sm text-zinc-900 sm:hidden">
+          <SlidersHorizontal size={16} /> Filters{active > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-xs text-white">{active}</span>}
+        </button>
+        <span className="hidden whitespace-nowrap text-base text-zinc-900 sm:inline">Sort by:</span>
+        <Select label="Sort" className="flex-1 lg:w-40 lg:flex-none" value={values.sort} onChange={(v) => set("sort", v)}>
+          <option value="">{values.q ? "Best match" : "Newest"}</option><option value="price_asc">Price: Low to High</option><option value="price_desc">Price: High to Low</option><option value="name">Name</option>
         </Select>
       </div>
     </div>

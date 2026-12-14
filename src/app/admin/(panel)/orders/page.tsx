@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AREA_LABEL } from "@/lib/services/orders";
 import { Printer } from "lucide-react";
 import type { OrderStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -43,7 +44,7 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
         <div className="card overflow-x-auto p-0"><table className="tbl"><thead><tr><th>Order</th><th>Customer</th><th>Area</th><th>Items</th><th>Payment</th><th>Status</th><th className="text-right">Total</th></tr></thead><tbody>
           {orders.map((o) => (
             <tr key={o.id}><td><Link className="font-medium text-zinc-900 underline-offset-2 hover:underline" href={`/admin/orders/${o.id}`}>{o.orderNo}</Link><div className="text-xs text-zinc-500">{dt(o.createdAt)}</div></td>
-              <td>{o.name}<div className="text-xs text-zinc-500">{o.phone}</div></td><td className="text-xs">{o.area === "INSIDE_DHAKA" ? "Inside Dhaka" : "Outside Dhaka"}</td>
+              <td>{o.name}<div className="text-xs text-zinc-500">{o.phone}</div></td><td className="text-xs">{AREA_LABEL[o.area] ?? o.area}</td>
               <td>{o._count.items}</td><td><div className="text-xs">{o.paymentMethod}</div><Badge v={o.paymentStatus} /></td><td><Badge v={o.status} /></td><td className="text-right font-semibold">{taka(o.total)}</td></tr>
           ))}
         </tbody></table></div>

@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Headset, Search, ShoppingBag, UserRound } from "lucide-react";
 import { useCart } from "./cart";
 import { Icon } from "./icons";
 import { Logo } from "./Logo";
+import { SearchPanel } from "./SearchPanel";
 
 /** Categories shown directly in the desktop nav row; the rest go under "More parts". */
 const MAIN = ["helmets", "engine-parts", "body-lights", "electrical", "brake-system", "wheels-suspension"];
@@ -26,6 +27,7 @@ export function Header({ categories, site, pages }: { categories: { name: string
   );
   const path = usePathname();
   useEffect(() => { setOpen(false); setSearch(false); }, [path]);
+  const closeSearch = useCallback(() => setSearch(false), []);
 
   const ann = site.announcement.on && site.announcement.text ? site.announcement : null;
   return (
@@ -88,15 +90,10 @@ export function Header({ categories, site, pages }: { categories: { name: string
             )}
           </div>
         </nav>
-        {search && (
-          <form action="/shop" className="border-t border-zinc-100 bg-white px-3 py-3">
-            <div className="mx-auto flex max-w-3xl gap-2">
-              <input name="q" type="search" enterKeyHint="search" autoFocus className="gp-input rounded-sm" placeholder="Search parts or bike model" aria-label="Search parts" />
-              <button className="gp-btn h-11 px-6">Search</button>
-            </div>
-          </form>
-        )}
+        {search && <SearchPanel categories={categories} onClose={closeSearch} />}
       </header>
+      {/* Dims the page under the open search panel; click to close. Sits below the sticky header (z-40). */}
+      {search && <div className="fixed inset-0 z-30 bg-black/30" onClick={closeSearch} aria-hidden />}
 
       {open && (
         <div className="fixed inset-0 z-50 flex">

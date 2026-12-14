@@ -9,12 +9,13 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { toNum } from "@/lib/format";
-import { tk } from "@/lib/site";
+import { SITE, tk } from "@/lib/site";
 import { getSite } from "@/lib/cms";
 import { autoProduct, metaTitle } from "@/lib/seo";
 import { ProductCard, ProductImage, Price, WarrantyBadge } from "@/components/shop/ProductCard";
 import { ProductRow } from "@/components/shop/ProductRow";
 import { AddToCart } from "@/components/shop/cart";
+import { thumb } from "@/lib/services/productSearch";
 import { Breadcrumb, SectionTitle } from "@/components/shop/bits";
 
 const getProduct = cache((slug: string) => db.product.findFirst({ where: { slug, isActive: true }, include: { category: true } }));
@@ -51,13 +52,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const fits = p.sizes ? [] : p.compatibleBikes.split(",").map((s) => s.trim()).filter(Boolean);
   const specs: [string, string][] = [
     ["Brand", p.brand || "—"], ["Category", p.category.name], ["Part code (SKU)", p.sku],
-    [p.sizes ? "Available sizes" : "Compatible bikes", p.sizes || p.compatibleBikes || "—"], ["Warranty", p.warrantyMonths ? `${p.warrantyMonths} months` : "No warranty"],
-    ["Availability", p.stock > 0 ? (p.stock <= 5 ? `Only ${p.stock} left` : "In stock") : "Out of stock"],
+    [p.sizes ? "Available sizes" : "Compatible bikes", p.sizes || p.compatibleBikes || "—"], ...(p.warrantyMonths ? [["Warranty", `${p.warrantyMonths} months`] as [string, string]] : []),
+    ["Availability", p.stock > 0 ? (p.stock <= 5 ? `Only ${p.stock} left` : "In stock") : "On request"],
   ];
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, brand: { "@type": "Brand", name: p.brand },
-    description: p.description, category: p.category.name,
-    offers: { "@type": "Offer", priceCurrency: "BDT", price, availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", seller: { "@type": "Organization", name: "MotoPro" } },
+    description: p.description, category: p.category.name, url: `https://${SITE.domain}/product/${p.slug}`,
+    ...(p.imageUrl ? { image: [p.imageUrl.startsWith("http") ? p.imageUrl : `https://${SITE.domain}${p.imageUrl}`] } : {}),
+    ...(fits.length ? { isAccessoryOrSparePartFor: fits.slice(0, 10).map((name) => ({ "@type": "Product", name })) } : {}),
+    offers: { "@type": "Offer", url: `https://${SITE.domain}/product/${p.slug}`, itemCondition: "https://schema.org/NewCondition", priceCurrency: "BDT", price, availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/BackOrder", seller: { "@type": "Organization", name: "MotoPro" } },
   };
   return (
     <>
@@ -69,14 +72,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <WarrantyBadge months={p.warrantyMonths} big />
             <ProductImage p={p} className="mx-auto max-w-sm" sizes="(max-width: 640px) 100vw, 384px" priority />
           </div>
-          <div className="mt-4 flex gap-2"><div className="h-16 w-16 border border-zinc-300 p-1"><ProductImage p={p} sizes="64px" /></div></div>
+          {/* Thumbnails only help when there is more than one photo; a product has a single photo for now. */}
+          {[p.imageUrl].filter(Boolean).length > 1 && (
+            <div className="mt-4 flex gap-2"><div className="h-16 w-16 border border-zinc-300 p-1"><ProductImage p={p} sizes="64px" /></div></div>
+          )}
         </div>
         <div className="space-y-6">
           <div>
             {p.brand && (
               <Link href={brandHref(p.brand)} className="mb-2 inline-flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-900">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {brand?.logoUrl ? <img src={brand.logoUrl} alt={`${brand.name} logo`} className="h-7 max-w-[110px] object-contain" /> : <span className="font-medium uppercase tracking-wide">{brand?.name ?? p.brand}</span>}
+                {brand?.logoUrl ? <img src={brand.logoUrl} alt={`${brand.name} logo`} width={110} height={28} className="h-7 w-auto max-w-[110px] object-contain" /> : <span className="font-medium uppercase tracking-wide">{brand?.name ?? p.brand}</span>}
               </Link>
             )}
             <h1 className="text-3xl font-light tracking-tight text-zinc-900 md:text-[34px]">{p.name}</h1>
@@ -86,9 +92,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <Fits bikes={fits} />
           <div className="grid grid-cols-[110px_1fr] items-center">
             <span className="text-sm text-zinc-700">Availability</span>
-            <span className={`text-sm ${p.stock > 0 ? "text-emerald-700" : "text-red-600"}`}>{specs[5][1]}</span>
+            <span className={`text-sm ${p.stock > 0 ? "text-emerald-700" : "text-amber-700"}`}>{specs.find(([k]) => k === "Availability")![1]}{p.stock <= 0 && <span className="text-zinc-600"> · we source it for you</span>}</span>
           </div>
-          <AddToCart sizes={p.sizes.split(",").map((s) => s.trim()).filter(Boolean)} p={{ productId: p.id, slug: p.slug, name: p.name, price, stock: p.stock }} />
+          <AddToCart sizes={p.sizes.split(",").map((s) => s.trim()).filter(Boolean)} p={{ productId: p.id, slug: p.slug, name: p.name, price, stock: p.stock, image: thumb(p.imageUrl) ?? undefined }} />
           <p className="text-sm text-zinc-700">Product Liability and Sold By: <span className="text-zinc-900">MotoPro, Sector 15, Uttara, Dhaka</span></p>
         </div>
       </section>

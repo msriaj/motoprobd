@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser, MANAGERS } from "@/lib/auth";
 import { taka, dt, toNum } from "@/lib/format";
-import { nextStatuses, needsManager } from "@/lib/services/orders";
+import { AREA_LABEL, nextStatuses, needsManager } from "@/lib/services/orders";
 import { REFUND_METHODS } from "@/lib/services/returns";
 import { PageHeader, Badge, Flash } from "@/components/ui";
 import { type SP, one } from "@/lib/flash";
@@ -43,7 +43,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
           <div className="card space-y-1 text-sm">
             <h2 className="font-semibold">Customer</h2>
             <div>{o.name}</div><div className="flex items-center gap-1.5"><Phone size={14} className="text-zinc-400" /><a className="font-medium text-zinc-900 hover:underline" href={`tel:${o.phone}`}>{o.phone}</a></div>{o.email && <div>{o.email}</div>}
-            <div className="flex items-start gap-1.5 text-zinc-600"><MapPin size={14} className="mt-0.5 shrink-0 text-zinc-400" />{o.address}</div><div className="text-xs text-zinc-500">{o.area === "INSIDE_DHAKA" ? "Inside Dhaka" : "Outside Dhaka"}</div>
+            <div className="flex items-start gap-1.5 text-zinc-600"><MapPin size={14} className="mt-0.5 shrink-0 text-zinc-400" />{o.address}</div><div className="text-xs text-zinc-500">{AREA_LABEL[o.area] ?? o.area}</div>
             {o.note && <div className="mt-2 rounded bg-zinc-50 p-2 text-xs">Note: {o.note}</div>}
             <div className="pt-2 text-xs text-zinc-500">Payment: {o.paymentMethod}{o.valId ? ` · val ${o.valId}` : ""}</div>
           </div>

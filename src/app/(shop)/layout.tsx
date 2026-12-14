@@ -15,8 +15,9 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   return (
     <CartProvider>
       <div className="min-h-screen bg-white text-zinc-900">
+        <a href="#main" className="sr-only z-[70] bg-white px-4 py-2 text-sm font-medium text-zinc-900 focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:rounded focus:shadow">Skip to content</a>
         <Header categories={categories} site={{ name: site.name, logoUrl: site.logoUrl, announcement: site.announcement }} pages={pages} />
-        <main className="min-h-[60vh]">{children}</main>
+        <main id="main" tabIndex={-1} className="min-h-[60vh] outline-none">{children}</main>
         <Footer categories={categories} site={site} pages={pages} />
         <HelpButton site={site} />
       </div>
