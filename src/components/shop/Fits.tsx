@@ -28,7 +28,7 @@ export function Fits({ bikes, links = [] }: { bikes: string[]; links?: (string |
         <div className="mt-3 flex items-start gap-3">
           <Icon name="bike" className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500" />
           <div className="min-w-0">
-            {family && <div className="mb-1.5 text-xs uppercase tracking-wide text-zinc-500">{family}</div>}
+            {family && <div className="mb-1.5 text-xs uppercase tracking-wide text-zinc-600">{family}</div>}
             <ul className="flex flex-wrap gap-1.5">
               {models.map((m, i) => (
                 <li key={i}>

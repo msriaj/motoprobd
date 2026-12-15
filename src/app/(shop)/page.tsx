@@ -77,9 +77,11 @@ export default async function Home() {
   const rank = (slug: string) => (PRIORITY.indexOf(slug) + 1 || 99);
   const rows = byCat.filter((c) => c.products.length >= 3).sort((a, b) => rank(a.slug) - rank(b.slug)).slice(0, home.categoryRows);
   const slides: Slide[] = banners.map((b) => ({ eyebrow: b.eyebrow, title: b.title, sub: b.sub, cta: b.ctaLabel, href: b.href, bg: BANNER_THEMES[b.theme]?.cls ?? BANNER_THEMES.dark.cls, art: b.icon, image: b.imageUrl }));
+  // "House 25, …, Uttara, Dhaka 1230" → street + city + postcode, so Google reads the address properly.
+  const addr = site.address.match(/^(.*),\s*([^,\d]+?)\s+(\d{4})\s*$/);
   const jsonLd = {
     "@context": "https://schema.org", "@type": "AutoPartsStore", name: site.name, url: `https://${SITE.domain}`,
-    address: { "@type": "PostalAddress", streetAddress: site.address, addressCountry: "BD" },
+    address: { "@type": "PostalAddress", ...(addr ? { streetAddress: addr[1], addressLocality: addr[2], postalCode: addr[3] } : { streetAddress: site.address }), addressCountry: "BD" },
     ...(site.phone ? { telephone: site.phone } : {}),
     ...(site.logoUrl ? { logo: `https://${SITE.domain}${site.logoUrl}` } : {}),
     sameAs: [site.facebook, site.instagram, site.youtube].filter(Boolean),

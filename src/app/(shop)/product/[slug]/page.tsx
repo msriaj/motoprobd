@@ -62,7 +62,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     ["Availability", p.stock > 0 ? (p.stock <= 5 ? `Only ${p.stock} left` : "In stock") : "On request"],
   ];
   const jsonLd = {
-    "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, brand: { "@type": "Brand", name: p.brand },
+    "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
     description: p.description, category: p.category.name, url: `https://${SITE.domain}/product/${p.slug}`,
     ...(p.imageUrl ? { image: [p.imageUrl.startsWith("http") ? p.imageUrl : `https://${SITE.domain}${p.imageUrl}`] } : {}),
     ...(fits.length ? { isAccessoryOrSparePartFor: fits.slice(0, 10).map((name) => ({ "@type": "Product", name })) } : {}),
