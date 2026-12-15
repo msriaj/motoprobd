@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCart, keyOf } from "@/components/shop/cart";
+import { useCart, keyOf, limit } from "@/components/shop/cart";
 import { tk } from "@/lib/site";
 
 export default function CartPage() {
@@ -20,7 +20,7 @@ export default function CartPage() {
                 <div className="flex items-center">
                   <button aria-label="Decrease" className="h-9 w-9 text-xl text-zinc-500" onClick={() => setQty(keyOf(i), i.qty - 1)}>−</button>
                   <span className="flex h-9 w-10 items-center justify-center bg-zinc-100 text-sm">{i.qty}</span>
-                  <button aria-label="Increase" className="h-9 w-9 text-xl disabled:opacity-30" disabled={items.filter((x) => x.productId === i.productId).reduce((s, x) => s + x.qty, 0) >= i.stock} onClick={() => setQty(keyOf(i), i.qty + 1)}>+</button>
+                  <button aria-label="Increase" className="h-9 w-9 text-xl disabled:opacity-30" disabled={items.filter((x) => x.productId === i.productId).reduce((s, x) => s + x.qty, 0) >= limit(i)} onClick={() => setQty(keyOf(i), i.qty + 1)}>+</button>
                 </div>
                 <div className="w-28 text-right">{tk(i.qty * i.price)}</div>
                 <button className="text-sm text-zinc-500 hover:text-red-600" onClick={() => setQty(keyOf(i), 0)}>Remove</button>

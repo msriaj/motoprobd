@@ -19,6 +19,9 @@ const BIKE_PHOTO: Record<string, string> = {
 };
 
 
+/** Title, description and share image come from Admin → Website → SEO (root layout); this adds the main address. */
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function Home() {
   await ensureCmsDefaults();
   const [site, home, banners, cats, featured, byCat, topBrands] = await Promise.all([

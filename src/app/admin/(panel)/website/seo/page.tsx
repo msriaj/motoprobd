@@ -73,6 +73,21 @@ export default async function SeoPage({ searchParams }: { searchParams: SP }) {
           <SeoFields path="/brands" siteName={site.name} title={s.brandsTitle} description={s.brandsDescription} names={{ title: "brandsTitle", description: "brandsDescription" }}
             auto={{ title: "Shop by brand — motorcycle parts & helmet brands in Bangladesh", description: "Genuine parts, oils, tyres and helmets from Yamaha, Honda, Bajaj, Suzuki, TVS, GPX, Motul, Brembo, MT, TORQ and more at MotoPro, Uttara, Dhaka." }} />
         </section>
+        <section className="card space-y-3 lg:col-span-2">
+          <div><h2 className="font-semibold">Analytics &amp; tracking</h2>
+            <p className="text-xs text-zinc-500">Paste the IDs from your Google and Facebook accounts. Leave blank to turn one off. Tracks page views, product views, add to cart, checkout started, orders and searches (shop pages only, never the admin).</p></div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <label className="block text-sm"><span className="label">Google Analytics 4 measurement ID</span>
+              <input className="input font-mono" name="ga4" defaultValue={site.analytics.ga4} placeholder="G-XXXXXXXXXX" />
+              <span className="mt-1 block text-xs text-zinc-500">analytics.google.com → Admin → Data streams → Web</span></label>
+            <label className="block text-sm"><span className="label">Meta (Facebook) Pixel ID</span>
+              <input className="input font-mono" name="metaPixel" defaultValue={site.analytics.metaPixel} placeholder="123456789012345" inputMode="numeric" />
+              <span className="mt-1 block text-xs text-zinc-500">Meta Events Manager → Data sources → your Pixel</span></label>
+            <label className="block text-sm"><span className="label">Google Search Console verification</span>
+              <input className="input font-mono" name="googleVerification" defaultValue={site.analytics.googleVerification} placeholder="code from the HTML tag method" />
+              <span className="mt-1 block text-xs text-zinc-500">search.google.com/search-console → add motoprobd.com → HTML tag</span></label>
+          </div>
+        </section>
         <div className="lg:col-span-2"><button className="btn-dark">Save</button>
           <span className="ml-3 text-xs text-zinc-500">Info pages (About, Delivery…) have their SEO in <Link href="/admin/website/pages" className="underline">Pages</Link>.</span></div>
       </form>

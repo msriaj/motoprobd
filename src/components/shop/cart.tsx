@@ -4,12 +4,13 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft, CircleCheck, Info, Minus, Plus, X } from "lucide-react";
 import { tk } from "@/lib/site";
+import { track } from "@/lib/track";
 
-export type CartItem = { productId: string; slug: string; name: string; price: number; qty: number; stock: number; size?: string; image?: string };
+export type CartItem = { productId: string; slug: string; name: string; price: number; qty: number; stock: number; size?: string; image?: string; sku?: string; brand?: string; category?: string };
 /** Parts not in stock can still be ordered: we source them and call before delivery. Up to this many per part. */
 export const REQUEST_MAX = 5;
 export const onRequest = (i: { stock: number }) => i.stock <= 0;
-const limit = (i: { stock: number }) => (onRequest(i) ? REQUEST_MAX : i.stock);
+export const limit = (i: { stock: number }) => (onRequest(i) ? REQUEST_MAX : i.stock);
 const FREE_OVER = 5000;
 const keyOf = (i: { productId: string; size?: string }) => `${i.productId}|${i.size ?? ""}`;
 type Ctx = { items: CartItem[]; add: (i: Omit<CartItem, "qty">, qty?: number, silent?: boolean) => void; setQty: (key: string, qty: number) => void; clear: () => void; count: number; subtotal: number; ready: boolean;
@@ -83,8 +84,9 @@ export function AddToCart({ p, sizes = [] }: { p: Omit<CartItem, "qty" | "size">
     }
     return true;
   };
-  const addNow = () => { if (!pick()) return; add({ ...p, ...(size ? { size } : {}) }, qty); setQty(1); setDone(true); setTimeout(() => setDone(false), 1500); };
-  const buyNow = () => { if (!pick()) return; setGoing(true); add({ ...p, ...(size ? { size } : {}) }, qty, true); router.push("/checkout"); };
+  const report = () => track.addToCart({ id: p.sku ?? p.productId, name: p.name, price: p.price, qty, brand: p.brand, category: p.category });
+  const addNow = () => { if (!pick()) return; report(); add({ ...p, ...(size ? { size } : {}) }, qty); setQty(1); setDone(true); setTimeout(() => setDone(false), 1500); };
+  const buyNow = () => { if (!pick()) return; report(); setGoing(true); add({ ...p, ...(size ? { size } : {}) }, qty, true); router.push("/checkout"); };
   const buttons = request ? (
     max <= 0
       ? <button type="button" className="gp-btn h-12 w-full text-base" onClick={() => router.push("/checkout")}>In cart · Checkout</button>

@@ -10,11 +10,12 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { toNum } from "@/lib/format";
 import { SITE, tk } from "@/lib/site";
-import { getSite } from "@/lib/cms";
+import { getSite, shareImage } from "@/lib/cms";
 import { autoProduct, metaTitle } from "@/lib/seo";
 import { ProductCard, ProductImage, Price, WarrantyBadge } from "@/components/shop/ProductCard";
 import { ProductRow } from "@/components/shop/ProductRow";
 import { AddToCart } from "@/components/shop/cart";
+import { TrackView } from "@/components/shop/Analytics";
 import { thumb } from "@/lib/services/productSearch";
 import { Breadcrumb, SectionTitle } from "@/components/shop/bits";
 
@@ -26,12 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const auto = autoProduct({ ...p, salePrice: toNum(p.salePrice) }, site.name);
   const description = p.metaDescription || auto.description;
   const ogTitle = p.metaTitle || `${auto.title} | ${site.name}`;
-  const images = p.imageUrl ? [{ url: p.imageUrl, alt: p.name }] : undefined;
+  const images = [{ url: p.imageUrl || shareImage(site), alt: p.name }];
   return {
     title: metaTitle(p.metaTitle, auto.title), description,
     alternates: { canonical: `/product/${p.slug}` },
-    openGraph: { type: "website", title: ogTitle, description, url: `/product/${p.slug}`, ...(images ? { images } : {}) },
-    twitter: { card: images ? "summary_large_image" : "summary", title: ogTitle, description, ...(images ? { images: images.map((i) => i.url) } : {}) },
+    openGraph: { type: "website", title: ogTitle, description, url: `/product/${p.slug}`, images },
+    twitter: { card: "summary_large_image", title: ogTitle, description, images: images.map((i) => i.url) },
   };
 }
 
@@ -94,7 +95,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <span className="text-sm text-zinc-700">Availability</span>
             <span className={`text-sm ${p.stock > 0 ? "text-emerald-700" : "text-amber-700"}`}>{specs.find(([k]) => k === "Availability")![1]}{p.stock <= 0 && <span className="text-zinc-600"> · we source it for you</span>}</span>
           </div>
-          <AddToCart sizes={p.sizes.split(",").map((s) => s.trim()).filter(Boolean)} p={{ productId: p.id, slug: p.slug, name: p.name, price, stock: p.stock, image: thumb(p.imageUrl) ?? undefined }} />
+          <TrackView item={{ id: p.sku, name: p.name, price, brand: p.brand, category: p.category.name }} />
+          <AddToCart sizes={p.sizes.split(",").map((s) => s.trim()).filter(Boolean)} p={{ productId: p.id, slug: p.slug, name: p.name, price, stock: p.stock, image: thumb(p.imageUrl) ?? undefined, sku: p.sku, brand: p.brand, category: p.category.name }} />
           <p className="text-sm text-zinc-700">Product Liability and Sold By: <span className="text-zinc-900">MotoPro, Sector 15, Uttara, Dhaka</span></p>
         </div>
       </section>

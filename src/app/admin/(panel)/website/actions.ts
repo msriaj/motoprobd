@@ -34,7 +34,7 @@ export async function saveSiteSettings(fd: FormData) {
       mapQuery: str(fd, "mapQuery", 200),
       facebook: link(str(fd, "facebook", 200)), instagram: link(str(fd, "instagram", 200)), youtube: link(str(fd, "youtube", 200)),
       announcement: { on: fd.get("announcementOn") === "on", text: str(fd, "announcementText", 160), href: link(str(fd, "announcementHref", 200)) },
-      seo: cur.seo, // edited on the SEO screen
+      seo: cur.seo, analytics: cur.analytics, // edited on the SEO screen
     });
   } catch (e) { err = errMsg(e); }
   done("/admin/website", err, "Saved — live on the website now");
@@ -156,6 +156,17 @@ export async function setFeatured(productId: string, featured: boolean) {
 }
 
 // ---------------------------------------------------------------- SEO
+/** Tracking IDs are checked against their real formats: they end up inside a script on every page. */
+function analyticsFields(fd: FormData) {
+  const ga4 = str(fd, "ga4", 30).toUpperCase(), pixel = str(fd, "metaPixel", 30);
+  // accept the bare code or the whole <meta name="google-site-verification" content="…"> tag
+  const verRaw = str(fd, "googleVerification", 300), ver = (verRaw.match(/content=["']([^"']+)["']/)?.[1] ?? verRaw).trim();
+  if (ga4 && !/^G-[A-Z0-9]{4,20}$/.test(ga4)) throw new Error("Google Analytics ID looks wrong. It starts with G-, like G-ABC123XYZ.");
+  if (pixel && !/^\d{6,20}$/.test(pixel)) throw new Error("Meta Pixel ID should be numbers only, like 123456789012345.");
+  if (ver && !/^[\w-]{10,100}$/.test(ver)) throw new Error("Google Search Console code looks wrong. Paste the content=\"…\" part of the meta tag.");
+  return { ga4, metaPixel: pixel, googleVerification: ver };
+}
+
 export async function saveSeoHome(fd: FormData) {
   await requireUser(MANAGERS);
   let err = "";
@@ -170,6 +181,7 @@ export async function saveSeoHome(fd: FormData) {
         shopTitle: str(fd, "shopTitle", 70), shopDescription: str(fd, "shopDescription", 170),
         brandsTitle: str(fd, "brandsTitle", 70), brandsDescription: str(fd, "brandsDescription", 170),
       },
+      analytics: analyticsFields(fd),
     });
   } catch (e) { err = errMsg(e); }
   done("/admin/website/seo", err, "SEO saved — live on the website now");

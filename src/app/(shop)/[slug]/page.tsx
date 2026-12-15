@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getSite } from "@/lib/cms";
+import { getSite, shareImage } from "@/lib/cms";
 import { RichText } from "@/lib/richtext";
 import { Breadcrumb, PageTitle } from "@/components/shop/bits";
 
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!p) return { title: "Page not found" };
   const title = p.metaTitle || p.title;
   const description = p.metaDescription || p.body.replace(/[#*\-[\]()]/g, "").replace(/\s+/g, " ").trim().slice(0, 155);
-  const image = p.ogImage || site.seo.ogImage;
+  const image = p.ogImage || shareImage(site);
   return {
     title: p.metaTitle ? { absolute: p.metaTitle } : p.title,
     description,

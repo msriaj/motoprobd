@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { brandCounts } from "@/lib/brands";
-import { getSite } from "@/lib/cms";
+import { getSite, shareImage } from "@/lib/cms";
 import { metaTitle } from "@/lib/seo";
 import { Breadcrumb, PageTitle, SectionTitle } from "@/components/shop/bits";
 import { BrandTile, brandHref } from "@/components/shop/BrandLogo";
@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const autoTitle = "Shop by brand — motorcycle parts & helmet brands in Bangladesh";
   const description = site.seo.brandsDescription || "Genuine parts, oils, tyres and helmets from Yamaha, Honda, Bajaj, Suzuki, TVS, GPX, Motul, Brembo, MT, TORQ and more at MotoPro, Uttara, Dhaka.";
   const og = site.seo.brandsTitle || `${autoTitle} | ${site.name}`;
-  return { title: metaTitle(site.seo.brandsTitle, autoTitle), description, alternates: { canonical: "/brands" }, openGraph: { title: og, description, url: "/brands" }, twitter: { title: og, description } };
+  return { title: metaTitle(site.seo.brandsTitle, autoTitle), description, alternates: { canonical: "/brands" }, openGraph: { title: og, description, url: "/brands", images: [shareImage(site)] }, twitter: { card: "summary_large_image", title: og, description, images: [shareImage(site)] } };
 }
 export const dynamic = "force-dynamic";
 

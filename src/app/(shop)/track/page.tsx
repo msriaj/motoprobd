@@ -4,7 +4,11 @@ import { hit, clientIp } from "@/lib/ratelimit";
 import { type SP, one } from "@/lib/flash";
 import { Breadcrumb, PageTitle } from "@/components/shop/bits";
 
-export const metadata = { title: "Track your order" };
+export const metadata = {
+  title: "Track your order",
+  description: "Check the status of your MotoPro order with your order number and phone number.",
+  alternates: { canonical: "/track" },
+};
 
 async function track(fd: FormData) {
   "use server";

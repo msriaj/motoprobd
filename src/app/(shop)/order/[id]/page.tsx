@@ -6,6 +6,7 @@ import { tk } from "@/lib/site";
 import { Breadcrumb } from "@/components/shop/bits";
 import { OrderStatusPill } from "@/components/shop/bits";
 import { type SP, one } from "@/lib/flash";
+import { TrackPurchase } from "@/components/shop/Analytics";
 
 export const metadata = { title: "Your order", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ const STEPS = ["PENDING", "CONFIRMED", "SHIPPED", "DELIVERED"] as const;
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
   const sp = await searchParams;
-  const o = await db.order.findUnique({ where: { id }, include: { items: true } });
+  const o = await db.order.findUnique({ where: { id }, include: { items: { include: { product: { select: { sku: true, brand: true } } } } } });
   if (!o) notFound();
   const pay = one(sp.payment);
   const step = STEPS.indexOf(o.status as (typeof STEPS)[number]);
@@ -23,6 +24,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     <>
     <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Track order", href: "/track" }, { label: o.orderNo }]} />
     <div className="mx-auto max-w-2xl px-4 pb-10">
+      {(one(sp.new) || pay === "success") && (
+        <TrackPurchase orderNo={o.orderNo} value={toNum(o.total)} shipping={toNum(o.deliveryCharge)}
+          items={o.items.map((i) => ({ id: i.product?.sku ?? i.productId, name: i.name, price: toNum(i.price), qty: i.qty, brand: i.product?.brand }))} />
+      )}
       {one(sp.new) && <div className="mb-6 bg-emerald-50 p-4 text-emerald-800 ring-1 ring-emerald-200"><b>Thank you! Your order is placed.</b> We will call {o.phone} to confirm shortly.</div>}
       {pay === "success" && <div className="mb-6 bg-emerald-50 p-4 text-emerald-800 ring-1 ring-emerald-200"><b>Payment successful.</b> Your order is confirmed.</div>}
       {(pay === "failed" || pay === "cancelled") && <div className="mb-6 bg-red-50 p-4 text-red-800 ring-1 ring-red-200"><b>Payment {pay}.</b> Your order is saved but unpaid. Call us to pay by cash on delivery instead.</div>}

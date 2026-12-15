@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { track } from "@/lib/track";
 import { useRouter } from "next/navigation";
 import { onRequest, useCart } from "@/components/shop/cart";
 import { Banknote, ChevronDown, CreditCard, Store } from "lucide-react";
@@ -29,6 +30,13 @@ export function CheckoutForm({ sslEnabled }: { sslEnabled: boolean }) {
   const delivery = area === "PICKUP" || subtotal >= 5000 ? 0 : area === "INSIDE_DHAKA" ? 70 : 130;
   const requested = items.filter(onRequest);
   const pickup = area === "PICKUP";
+  const started = useRef(false);
+  useEffect(() => {
+    if (!ready || !items.length || started.current) return;
+    started.current = true;
+    const t = setTimeout(() => track.beginCheckout(items.map((i) => ({ id: i.sku ?? i.productId, name: i.name, price: i.price, qty: i.qty, brand: i.brand, category: i.category }))), 1200);
+    return () => clearTimeout(t);
+  }, [ready, items]);
 
   if (!ready) return null;
   if (!items.length) return <div className="py-10 text-center"><p className="mb-6 text-zinc-500">Your cart is empty.</p><Link className="gp-btn" href="/shop">Shop parts</Link></div>;

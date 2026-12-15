@@ -2,9 +2,13 @@ import "../shop.css";
 import { CartProvider } from "@/components/shop/cart";
 import { BackButton } from "@/components/shop/BackButton";
 import Link from "next/link";
+import { Suspense } from "react";
+import { getSite } from "@/lib/cms";
+import { Analytics } from "@/components/shop/Analytics";
 
 /** GP-shop style focused checkout: back arrow + logo only, no navigation or footer. */
-export default function CheckoutLayout({ children }: { children: React.ReactNode }) {
+export default async function CheckoutLayout({ children }: { children: React.ReactNode }) {
+  const site = await getSite();
   return (
     <CartProvider>
       <div className="min-h-screen bg-white text-zinc-900">
@@ -17,6 +21,7 @@ export default function CheckoutLayout({ children }: { children: React.ReactNode
           </div>
         </header>
         <main className="pb-16">{children}</main>
+        <Suspense><Analytics ga4={site.analytics.ga4} pixel={site.analytics.metaPixel} /></Suspense>
       </div>
     </CartProvider>
   );

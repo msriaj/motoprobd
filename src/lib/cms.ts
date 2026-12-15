@@ -14,7 +14,12 @@ export type SiteSettings = {
     /** Fixed listing pages; blank = built-in text. */
     shopTitle: string; shopDescription: string; brandsTitle: string; brandsDescription: string;
   };
+  /** Optional tracking (Admin → Website → SEO). Blank = not loaded. */
+  analytics: { ga4: string; metaPixel: string; googleVerification: string };
 };
+
+/** Picture shown when a link is shared (Facebook, WhatsApp…) and the page has none of its own. */
+export const shareImage = (s: Pick<SiteSettings, "seo">) => s.seo.ogImage || "/og-default.png";
 
 export const SITE_DEFAULTS: SiteSettings = {
   name: SITE.name, logoUrl: "", faviconUrl: "",
@@ -28,6 +33,7 @@ export const SITE_DEFAULTS: SiteSettings = {
     ogImage: "",
     shopTitle: "", shopDescription: "", brandsTitle: "", brandsDescription: "",
   },
+  analytics: { ga4: "", metaPixel: "", googleVerification: "" },
 };
 
 /** Home page layout — edited in Admin → Website → Home sections. */

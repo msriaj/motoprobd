@@ -5,6 +5,8 @@ import { CartProvider } from "@/components/shop/cart";
 import { Header } from "@/components/shop/Header";
 import { HelpButton } from "@/components/shop/bits";
 import { Footer } from "@/components/shop/Footer";
+import { Analytics } from "@/components/shop/Analytics";
+import { Suspense } from "react";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const [categories, site, pages] = await Promise.all([
@@ -20,6 +22,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <main id="main" tabIndex={-1} className="min-h-[60vh] outline-none">{children}</main>
         <Footer categories={categories} site={site} pages={pages} />
         <HelpButton site={site} />
+        <Suspense><Analytics ga4={site.analytics.ga4} pixel={site.analytics.metaPixel} /></Suspense>
       </div>
     </CartProvider>
   );

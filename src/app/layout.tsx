@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { getSite } from "@/lib/cms";
+import { getSite, shareImage } from "@/lib/cms";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -15,7 +15,8 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 /** Default title/description/share image come from Admin → Website (SEO). Pages override them. */
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSite();
-  const img = s.seo.ogImage ? [s.seo.ogImage] : undefined;
+  // share picture for links on Facebook / WhatsApp: the one set in admin, else the built-in MotoPro card
+  const img = [shareImage(s)];
   const fav = s.faviconUrl;
   return {
     icons: fav
@@ -25,7 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: s.seo.title, template: `%s | ${s.name}` },
     description: s.seo.description,
     openGraph: { siteName: s.name, title: s.seo.title, description: s.seo.description, type: "website", locale: "en_BD", images: img },
-    twitter: { card: img ? "summary_large_image" : "summary", title: s.seo.title, description: s.seo.description, images: img },
+    ...(s.analytics.googleVerification ? { verification: { google: s.analytics.googleVerification } } : {}),
+    twitter: { card: "summary_large_image", title: s.seo.title, description: s.seo.description, images: img },
   };
 }
 

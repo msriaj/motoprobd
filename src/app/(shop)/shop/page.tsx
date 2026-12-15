@@ -7,8 +7,9 @@ import { ShopPager } from "@/components/shop/ShopPager";
 import { type SP, one } from "@/lib/flash";
 import { Truck } from "lucide-react";
 import { FilterBar } from "./FilterBar";
+import { TrackView } from "@/components/shop/Analytics";
 import { brandByName } from "@/lib/brands";
-import { getHome, getSite } from "@/lib/cms";
+import { getHome, getSite, shareImage } from "@/lib/cms";
 import { autoBrand, autoCategory, clip, metaTitle } from "@/lib/seo";
 
 const PER = 24;
@@ -26,7 +27,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
   const b = !c && brand ? await brandByName(brand) : null;
   const s = site.seo;
   const auto = c ? autoCategory(c, site.name) : b ? autoBrand(b, site.name)
-    : q ? { title: `${clip(q, 40)} parts price in BD`, description: "" }
+    : q ? { title: `${clip(q, 40)} parts price in BD`, description: clip(`Search results for “${q}”: motorcycle parts with prices in Bangladesh at ${site.name}, Uttara, Dhaka. Cash on delivery all over BD.`, 160) }
     : premium ? { title: "Premium aftermarket motorcycle parts in Bangladesh", description: "Performance upgrades from racing brands like Brembo, Akrapovic, Racing Boy and Project One, with prices in Bangladesh. Cash on delivery all over BD." }
     : { title: "Shop motorcycle parts online", description: "Browse genuine motorcycle parts, helmets and accessories with prices in Bangladesh. Cash on delivery all over BD." };
   const customTitle = c ? c.metaTitle : b ? b.metaTitle : q || premium ? "" : s.shopTitle;
@@ -37,7 +38,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
   return {
     title, description, alternates: { canonical },
     ...(q && !c && !b ? { robots: { index: false, follow: true } } : {}), // search results pages shouldn't be indexed
-    openGraph: og, twitter: { title: og.title, description },
+    openGraph: { ...og, images: [shareImage(site)] }, twitter: { card: "summary_large_image", title: og.title, description, images: [shareImage(site)] },
   };
 }
 
@@ -106,6 +107,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={brandRow.logoUrl} alt={`${brandRow.name} logo`} className="mx-auto mt-2 h-14 max-w-[200px] object-contain" />
       )}
+      {q && page === 1 && <TrackView search={q} />}
       <PageTitle sub={`${count} product${count === 1 ? "" : "s"}`}>{title}</PageTitle>
       <div className="mx-auto max-w-7xl px-4">
         <FilterBar categories={cats} brands={brands.map((b) => b.brand).filter(Boolean)} ranges={Object.fromEntries(Object.entries(PRICE_RANGES).map(([k, v]) => [k, v.label]))}
