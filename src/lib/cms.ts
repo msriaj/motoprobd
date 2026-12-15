@@ -126,7 +126,7 @@ export const BANNER_THEMES: Record<string, { label: string; cls: string }> = {
 };
 
 /** Paths a CMS page may not use (they're real shop routes). */
-export const RESERVED_SLUGS = ["admin", "api", "shop", "brands", "cart", "checkout", "track", "order", "product", "uploads", "products", "sitemap.xml", "robots.txt"];
+export const RESERVED_SLUGS = ["admin", "api", "shop", "brands", "cart", "checkout", "track", "order", "product", "uploads", "products", "sitemap.xml", "robots.txt", "bike", "brand", "category", "guides"];
 
 /** First run: the three original home slides and draft policy pages to review and publish. */
 export async function ensureCmsDefaults() {
@@ -137,8 +137,8 @@ export async function ensureCmsDefaults() {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(724001)`;
     if (await tx.setting.findUnique({ where: { key: "cms_seeded" } })) return;
     if (!(await tx.banner.count())) await tx.banner.createMany({ data: [
-      { eyebrow: "Ride safe", title: "Helmets from MT, TORQ, AXXIS & ORIGINE", sub: "Full-face and modular helmets in every size — try them on at our Uttara showroom.", ctaLabel: "Shop helmets", href: "/shop?cat=helmets", theme: "dark", icon: "helmets", sortOrder: 1 },
-      { eyebrow: "GPX spare parts", title: "Genuine GPX engine & body parts", sub: "Engine, electrical, lights and body panels for GPX bikes.", ctaLabel: "Shop GPX parts", href: "/shop?brand=GPX", theme: "red", icon: "engine-parts", sortOrder: 2 },
+      { eyebrow: "Ride safe", title: "Helmets from MT, TORQ, AXXIS & ORIGINE", sub: "Full-face and modular helmets in every size — try them on at our Uttara showroom.", ctaLabel: "Shop helmets", href: "/category/helmets", theme: "dark", icon: "helmets", sortOrder: 1 },
+      { eyebrow: "GPX spare parts", title: "Genuine GPX engine & body parts", sub: "Engine, electrical, lights and body panels for GPX bikes.", ctaLabel: "Shop GPX parts", href: "/brand/gpx", theme: "red", icon: "engine-parts", sortOrder: 2 },
       { eyebrow: "", title: "Delivered across Bangladesh", sub: "Inside Dhaka TK 70 · Outside TK 130 · Free over TK 5,000.", ctaLabel: "Start shopping", href: "/shop", theme: "light", icon: "bike", sortOrder: 3 },
     ] });
     if (!(await tx.page.count())) await tx.page.createMany({ data: [

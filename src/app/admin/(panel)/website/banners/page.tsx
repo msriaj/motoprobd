@@ -19,7 +19,7 @@ function BannerForm({ b }: { b?: B }) {
         <input className="input" name="title" defaultValue={b?.title} placeholder="Short title, a few words *" required maxLength={60} />
         <div className="grid grid-cols-2 gap-2">
           <input className="input" name="ctaLabel" defaultValue={b?.ctaLabel ?? "Shop now"} placeholder="Button text" maxLength={30} />
-          <input className="input" name="href" defaultValue={b?.href ?? "/shop"} placeholder="Button link (/shop?cat=helmets)" />
+          <input className="input" name="href" defaultValue={b?.href ?? "/shop"} placeholder="Button link (/category/helmets)" />
         </div>
       </div>
       <div className="space-y-2">

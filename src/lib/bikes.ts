@@ -9,6 +9,8 @@ import type { Prisma } from "@prisma/client";
 export type BikeModel = { slug: string; maker: string; name: string; match: string[]; aliases?: string[] };
 
 export const MIN_PARTS = 10;
+/** A bike + part type page (/bike/<model>/<category>) is listed for Google from this many parts. */
+export const MIN_COMBO = 4;
 
 export const BIKE_MODELS: BikeModel[] = [
   { slug: "yamaha-r15", maker: "Yamaha", name: "Yamaha R15", match: ["Yamaha R15"], aliases: ["R15"] },
@@ -103,8 +105,9 @@ export function versionsOf(m: BikeModel, lists: string[]) {
 /** Short version label without the maker/model words: "Yamaha R15 V3" → "V3". */
 export const shortVersion = (m: BikeModel, v: string) => {
   const p = m.match.find((x) => v.toLowerCase().startsWith(x.toLowerCase()));
-  // only cut at a word break ("Honda CBR 150" must not leave "R ABS" from "Honda CBR 150R (ABS)")
-  const cut = p && /^[\s\-(]|^$/.test(v.slice(p.length)) ? p.length : m.maker.length;
+  // Drop the model name only when a plain version follows ("Yamaha R15 V3" → "V3", "Pulsar 150 UG5" → "UG5");
+  // otherwise drop just the maker, so "Honda CBR 150 India" stays "CBR 150 India", not "India".
+  const cut = p && /^\s*(V\d|UG|\(|$)/i.test(v.slice(p.length)) ? p.length : m.maker.length;
   const rest = v.slice(cut).replace(/^[\s-]+/, "").replace(/[()]/g, "").trim();
   return rest || v.replace(`${m.maker} `, "");
 };

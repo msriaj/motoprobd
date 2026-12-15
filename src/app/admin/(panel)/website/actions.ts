@@ -92,6 +92,7 @@ export async function savePage(fd: FormData) {
       metaTitle: str(fd, "metaTitle", 70), metaDescription: str(fd, "metaDescription", 170),
       ogImage: await imageField(fd, "ogImage", "page", cur?.ogImage ?? null),
       showInFooter: fd.get("showInFooter") === "on", published: fd.get("published") === "on",
+      isGuide: fd.get("isGuide") === "on", excerpt: str(fd, "excerpt", 240),
       sortOrder: Number(fd.get("sortOrder")) || 0,
     };
     savedId = cur ? (await db.page.update({ where: { id }, data })).id : (await db.page.create({ data })).id;

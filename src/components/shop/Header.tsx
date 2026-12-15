@@ -7,6 +7,7 @@ import { useCart } from "./cart";
 import { Icon } from "./icons";
 import { Logo } from "./Logo";
 import { SearchPanel } from "./SearchPanel";
+import { catHref } from "@/lib/links";
 
 /** Categories shown directly in the desktop nav row; the rest go under "More parts". */
 const MAIN = ["helmets", "engine-parts", "body-lights", "electrical", "brake-system", "wheels-suspension"];
@@ -75,14 +76,14 @@ export function Header({ categories, site, pages }: { categories: { name: string
         <nav className="hidden border-t border-zinc-200 lg:block">
           <div className="mx-auto flex h-12 max-w-7xl items-center justify-center gap-10 px-6 text-[15px] text-zinc-800">
             {main.map((c) => (
-              <Link key={c.slug} href={`/shop?cat=${c.slug}`} className="flex h-full items-center border-b-2 border-transparent hover:border-zinc-300">{c.name}</Link>
+              <Link key={c.slug} href={catHref(c.slug)} className="flex h-full items-center border-b-2 border-transparent hover:border-zinc-300">{c.name}</Link>
             ))}
             {more.length > 0 && (
               <div className="group relative flex h-full items-center">
                 <button type="button" className="flex items-center gap-1">More parts <ChevronDown size={16} /></button>
                 <div className="invisible absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 border border-zinc-200 bg-white py-2 opacity-0 shadow-lg transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
                   {more.map((c) => (
-                    <Link key={c.slug} href={`/shop?cat=${c.slug}`} className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-zinc-50"><Icon name={c.slug} className="h-5 w-5 text-zinc-500" />{c.name}</Link>
+                    <Link key={c.slug} href={catHref(c.slug)} className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-zinc-50"><Icon name={c.slug} className="h-5 w-5 text-zinc-500" />{c.name}</Link>
                   ))}
                   <Link href="/shop" className="mt-1 block border-t border-zinc-100 px-4 pt-2 text-sm text-[#0078cf] hover:underline">All parts</Link>
                 </div>
@@ -109,7 +110,7 @@ export function Header({ categories, site, pages }: { categories: { name: string
             <Link href="/brands" className="drawer-link">Brands</Link>
             <div className="px-4 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-zinc-400">Categories</div>
             {categories.map((c) => (
-              <Link key={c.slug} href={`/shop?cat=${c.slug}`} className="drawer-link flex items-center gap-3"><Icon name={c.slug} className="h-5 w-5 text-zinc-500" />{c.name}</Link>
+              <Link key={c.slug} href={catHref(c.slug)} className="drawer-link flex items-center gap-3"><Icon name={c.slug} className="h-5 w-5 text-zinc-500" />{c.name}</Link>
             ))}
             <div className="px-4 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-zinc-400">Help</div>
             <Link href="/track" className="drawer-link">Track your order</Link>

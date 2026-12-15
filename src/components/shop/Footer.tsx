@@ -3,6 +3,7 @@ import { Clock, MapPin, Phone } from "lucide-react";
 import { SITE } from "@/lib/site";
 import type { SiteSettings } from "@/lib/cms";
 import { Logo } from "./Logo";
+import { catHref } from "@/lib/links";
 
 type Cat = { name: string; slug: string };
 
@@ -55,7 +56,7 @@ export function Footer({ categories, site, pages }: { categories: Cat[]; site: S
         <div className="mx-auto max-w-7xl px-4 py-6">
           <div className="mb-3 text-[15px] font-medium text-zinc-900 md:text-sm">Shop</div>
           <ul className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 md:grid-cols-5">
-            {categories.map((c) => <li key={c.slug}><Link className="hover:text-zinc-900" href={`/shop?cat=${c.slug}`}>{c.name}</Link></li>)}
+            {categories.map((c) => <li key={c.slug}><Link className="hover:text-zinc-900" href={catHref(c.slug)}>{c.name}</Link></li>)}
             <li><Link className="font-medium hover:text-zinc-900" href="/brands">All brands</Link></li>
           </ul>
         </div>

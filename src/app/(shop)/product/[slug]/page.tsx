@@ -20,6 +20,7 @@ import { AddToCart } from "@/components/shop/cart";
 import { TrackView } from "@/components/shop/Analytics";
 import { thumb } from "@/lib/services/productSearch";
 import { Breadcrumb, SectionTitle } from "@/components/shop/bits";
+import { catHref } from "@/lib/links";
 
 const getProduct = cache((slug: string) => db.product.findFirst({ where: { slug, isActive: true }, include: { category: true } }));
 
@@ -69,7 +70,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }} />
-      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: p.category.name, href: `/shop?cat=${p.category.slug}` }, { label: p.name }]} />
+      <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: p.category.name, href: catHref(p.category.slug) }, { label: p.name }]} />
       <section className="mx-auto grid max-w-6xl gap-10 px-4 pb-12 pt-4 md:grid-cols-[2fr_3fr]">
         <div>
           <div className="relative bg-white">

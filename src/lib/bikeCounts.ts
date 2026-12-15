@@ -13,3 +13,23 @@ export const bikeCounts = cache(async () => {
   }
   return counts;
 });
+
+/** Parts per bike model and part type: slug → category slug → count (models with MIN_PARTS or more only). */
+export const bikeCatCounts = cache(async () => {
+  const [rows, ok] = await Promise.all([
+    db.product.findMany({ where: { isActive: true, compatibleBikes: { not: "" } }, select: { compatibleBikes: true, category: { select: { slug: true } } } }),
+    bikeCounts(),
+  ]);
+  const out = new Map<string, Map<string, number>>();
+  for (const m of BIKE_MODELS) {
+    if (!ok.has(m.slug)) continue;
+    const ps = m.match.map((p) => p.toLowerCase());
+    const per = new Map<string, number>();
+    for (const r of rows) {
+      const l = r.compatibleBikes.toLowerCase();
+      if (ps.some((p) => l.includes(p))) per.set(r.category.slug, (per.get(r.category.slug) ?? 0) + 1);
+    }
+    out.set(m.slug, per);
+  }
+  return out;
+});

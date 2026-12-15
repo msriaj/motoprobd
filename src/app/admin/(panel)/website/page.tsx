@@ -44,7 +44,7 @@ export default async function WebsiteSettings({ searchParams }: { searchParams: 
           <p className="text-xs text-zinc-500">A thin strip above the header, e.g. &quot;Eid offer: free delivery this week&quot;.</p>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="announcementOn" defaultChecked={s.announcement.on} /> Show announcement</label>
           <F n="announcementText" l="Text" v={s.announcement.text} max={160} />
-          <F n="announcementHref" l="Link (optional)" v={s.announcement.href} ph="/shop?cat=helmets" />
+          <F n="announcementHref" l="Link (optional)" v={s.announcement.href} ph="/category/helmets" />
           <h2 className="pt-2 font-semibold">Social links</h2>
           <F n="facebook" l="Facebook page" v={s.facebook} ph="https://facebook.com/…" />
           <F n="instagram" l="Instagram" v={s.instagram} ph="https://instagram.com/…" />

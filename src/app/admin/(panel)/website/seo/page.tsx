@@ -11,6 +11,7 @@ import { type SP, one } from "@/lib/flash";
 import { saveSeo, saveSeoHome } from "../actions";
 import { ImageInput } from "../ImageInput";
 import { WebsiteTabs } from "../tabs";
+import { catHref, brandHref } from "@/lib/links";
 
 const PER = 25;
 const TABS = [["home", "Home & listing pages"], ["categories", "Categories"], ["brands", "Brands"], ["products", "Products"]] as const;
@@ -96,13 +97,13 @@ export default async function SeoPage({ searchParams }: { searchParams: SP }) {
     const where: Prisma.CategoryWhereInput = { ...(q ? { name: { contains: q, mode: "insensitive" } } : {}), ...(missing ? custom : {}) };
     const cats = await db.category.findMany({ where, orderBy: { name: "asc" }, include: { _count: { select: { products: true } } } });
     body = <div className="space-y-3"><Search ph="Search categories…" />
-      {cats.map((c) => <Row key={c.id} kind="category" id={c.id} name={c.name} sub={`${c._count.products} products`} path={`/shop?cat=${c.slug}`} title={c.metaTitle} description={c.metaDescription} auto={autoCategory(c, site.name)} />)}
+      {cats.map((c) => <Row key={c.id} kind="category" id={c.id} name={c.name} sub={`${c._count.products} products`} path={catHref(c.slug)} title={c.metaTitle} description={c.metaDescription} auto={autoCategory(c, site.name)} />)}
       {!cats.length && <p className="card text-sm text-zinc-500">Nothing found.</p>}</div>;
   } else if (tab === "brands") {
     const where: Prisma.BrandWhereInput = { ...(q ? { name: { contains: q, mode: "insensitive" } } : {}), ...(missing ? custom : {}) };
     const [list, count] = await Promise.all([db.brand.findMany({ where, orderBy: [{ featured: "desc" }, { name: "asc" }], skip: (page - 1) * PER, take: PER }), db.brand.count({ where })]);
     body = <div className="space-y-3"><Search ph="Search brands…" />
-      {list.map((b) => <Row key={b.id} kind="brand" id={b.id} name={b.name} sub={b.featured ? "Featured" : ""} path={`/shop?brand=${encodeURIComponent(b.name)}`} title={b.metaTitle} description={b.metaDescription} auto={autoBrand(b, site.name)} />)}
+      {list.map((b) => <Row key={b.id} kind="brand" id={b.id} name={b.name} sub={b.featured ? "Featured" : ""} path={brandHref(b.name)} title={b.metaTitle} description={b.metaDescription} auto={autoBrand(b, site.name)} />)}
       {!list.length && <p className="card text-sm text-zinc-500">Nothing found.</p>}
       <Pager page={page} count={count} base={ret} /></div>;
   } else {

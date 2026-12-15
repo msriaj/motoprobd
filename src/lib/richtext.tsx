@@ -25,7 +25,19 @@ function inline(text: string, key: string) {
 }
 
 export function RichText({ source }: { source: string }) {
-  const blocks = source.replace(/\r\n/g, "\n").split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  // A heading is always its own block, and a run of "- " lines is its own list, even without blank lines around them.
+  const blocks: string[] = [];
+  let cur: string[] = [], kind = "";
+  const flush = () => { if (cur.length) blocks.push(cur.join("\n")); cur = []; kind = ""; };
+  for (const raw of source.replace(/\r\n/g, "\n").split("\n")) {
+    const l = raw.trim();
+    if (!l) { flush(); continue; }
+    if (/^#{2,3} /.test(l)) { flush(); blocks.push(l); continue; }
+    const k = /^[-*] /.test(l) ? "list" : "text";
+    if (k !== kind) flush();
+    kind = k; cur.push(l);
+  }
+  flush();
   return (
     <div className="space-y-4 leading-relaxed text-zinc-700">
       {blocks.map((b, i) => {

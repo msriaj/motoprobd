@@ -13,6 +13,7 @@ import { BrandTile } from "@/components/shop/BrandLogo";
 import { Icon } from "@/components/shop/icons";
 import { bikeForAlias } from "@/lib/bikes";
 import { bikeCounts } from "@/lib/bikeCounts";
+import { catHref, brandHref } from "@/lib/links";
 
 /** Photos in public/bikes/<brand>.webp for the "Shop by bike" cards (brand -> the model shown). Other brands get the bike icon. */
 const BIKE_PHOTO: Record<string, string> = {
@@ -67,7 +68,7 @@ export default async function Home() {
   const SHORT: Record<string, string> = { "oil-lubricants": "Engine Oil", "wheels-suspension": "Suspension", "chain-sprocket": "Chain & Sprocket" };
   const catTiles = [
     ...[...cats].sort((a, b) => (TILE_ORDER.indexOf(a.slug) + 1 || 99) - (TILE_ORDER.indexOf(b.slug) + 1 || 99))
-      .map((c) => ({ href: `/shop?cat=${c.slug}`, icon: c.slug, label: c.name, short: SHORT[c.slug] ?? c.name })),
+      .map((c) => ({ href: catHref(c.slug), icon: c.slug, label: c.name, short: SHORT[c.slug] ?? c.name })),
     { href: "/brands", icon: "badge", label: "Shop by Brand", short: "Brands" },
     { href: "/shop", icon: "all", label: "All Categories", short: "All Parts" },
   ];
@@ -127,7 +128,7 @@ export default async function Home() {
               {home.premium.sub && <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 md:text-base">{home.premium.sub}</p>}
               <div className="mx-auto mt-7 flex max-w-4xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] uppercase tracking-[0.18em] text-zinc-500">
                 {premiumCounts.slice(0, 8).map((c) => (
-                  <Link key={c.brand} href={`/shop?brand=${encodeURIComponent(c.brand)}`} className="transition hover:text-zinc-900">{c.brand.replace(/ - .*/, "")}</Link>
+                  <Link key={c.brand} href={brandHref(c.brand)} className="transition hover:text-zinc-900">{c.brand.replace(/ - .*/, "")}</Link>
                 ))}
               </div>
             </div>
@@ -175,7 +176,7 @@ export default async function Home() {
         <section key={c.id} className="mx-auto max-w-7xl px-4 pt-14">
           <SectionTitle>{c.name}</SectionTitle>
           <ProductRow>{c.products.map((p) => <div key={p.id} className="snap-start"><ProductCard p={p} /></div>)}</ProductRow>
-          <SeeAll href={`/shop?cat=${c.slug}`}>See all {c.name}</SeeAll>
+          <SeeAll href={catHref(c.slug)}>See all {c.name}</SeeAll>
         </section>
       ))}
       </>,

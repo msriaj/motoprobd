@@ -6,7 +6,7 @@ import { RichText } from "@/lib/richtext";
 import { Breadcrumb, PageTitle } from "@/components/shop/bits";
 
 /** CMS information pages (About, policies…) — edited in Admin → Website → Pages. */
-const find = (slug: string) => db.page.findFirst({ where: { slug, published: true } });
+const find = (slug: string) => db.page.findFirst({ where: { slug, published: true, isGuide: false } });
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

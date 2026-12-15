@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowRight, Clock, Loader2, Search, X } from "lucide-react";
 import { tk } from "@/lib/site";
 import { Icon } from "./icons";
+import { catHref } from "@/lib/links";
 
 type Hit = { slug: string; name: string; brand: string; bikes: string; price: number; compare: number | null; image: string | null; inStock: boolean };
 const POPULAR = ["Pulsar", "R15 V3", "Gixxer", "Apache", "FZS", "Brake pad", "Helmet", "Engine oil", "Chain sprocket"];
@@ -112,7 +113,7 @@ export function SearchPanel({ categories, onClose }: { categories: { name: strin
                 <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Browse categories</div>
                 <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
                   {categories.map((c) => (
-                    <Link key={c.slug} href={`/shop?cat=${c.slug}`} onClick={onClose} className="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm text-zinc-700 hover:bg-zinc-50">
+                    <Link key={c.slug} href={catHref(c.slug)} onClick={onClose} className="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm text-zinc-700 hover:bg-zinc-50">
                       <Icon name={c.slug} className="h-5 w-5 shrink-0 text-zinc-400" />{c.name}
                     </Link>
                   ))}

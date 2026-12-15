@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Page" ADD COLUMN     "excerpt" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "isGuide" BOOLEAN NOT NULL DEFAULT false;

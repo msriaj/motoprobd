@@ -6,7 +6,7 @@ export const metadata = { title: "Page not found", robots: { index: false } };
 
 const QUICK = [
   { href: "/", label: "Home", icon: "home" },
-  { href: "/shop?cat=helmets", label: "Helmets", icon: "helmets" },
+  { href: "/category/helmets", label: "Helmets", icon: "helmets" },
   { href: "/shop", label: "All parts", icon: "engine-parts" },
   { href: "/track", label: "Track order", icon: "user" },
 ];

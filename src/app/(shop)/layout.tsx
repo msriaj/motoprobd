@@ -9,11 +9,14 @@ import { Analytics } from "@/components/shop/Analytics";
 import { Suspense } from "react";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  const [categories, site, pages] = await Promise.all([
+  const [categories, site, info, guides] = await Promise.all([
     db.category.findMany({ where: { products: { some: { isActive: true } } }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
     getSite(),
-    db.page.findMany({ where: { published: true, showInFooter: true }, orderBy: [{ sortOrder: "asc" }, { title: "asc" }], select: { slug: true, title: true } }),
+    db.page.findMany({ where: { published: true, showInFooter: true, isGuide: false }, orderBy: [{ sortOrder: "asc" }, { title: "asc" }], select: { slug: true, title: true } }),
+    db.page.count({ where: { published: true, isGuide: true } }),
   ]);
+  // Footer and menu: the information pages, plus "Guides" once one is published.
+  const pages = guides ? [...info, { slug: "guides", title: "Guides" }] : info;
   return (
     <CartProvider>
       <div className="min-h-screen bg-white text-zinc-900">

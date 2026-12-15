@@ -2,7 +2,8 @@
 import Link from "next/link";
 
 export type BrandLite = { name: string; slug: string; logoUrl: string | null };
-export const brandHref = (name: string) => `/shop?brand=${encodeURIComponent(name)}`;
+import { brandHref } from "@/lib/links";
+export { brandHref };
 
 /** White logo tile (GP-style card) linking to the brand's products. */
 export function BrandTile({ b, count }: { b: BrandLite; count?: number }) {

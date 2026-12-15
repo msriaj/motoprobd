@@ -15,7 +15,7 @@ export default async function Pages({ searchParams }: { searchParams: SP }) {
   const list = await db.page.findMany({ orderBy: [{ sortOrder: "asc" }, { title: "asc" }] });
   return (
     <>
-      <PageHeader title="Pages" sub="About, policies and other information pages" crumbs={[{ label: "Website", href: "/admin/website" }]}
+      <PageHeader title="Pages" sub="About, policies, guides and other information pages" crumbs={[{ label: "Website", href: "/admin/website" }]}
         actions={<Link href="/admin/website/pages/new" className="btn-dark"><Plus size={16} /> New page</Link>} />
       <WebsiteTabs active="/admin/website/pages" />
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
@@ -26,7 +26,7 @@ export default async function Pages({ searchParams }: { searchParams: SP }) {
             {list.map((p) => (
               <tr key={p.id}>
                 <td><Link href={`/admin/website/pages/${p.id}`} className="font-medium hover:underline">{p.title}</Link></td>
-                <td className="text-xs text-zinc-500">/{p.slug}</td>
+                <td className="text-xs text-zinc-500">/{p.isGuide ? "guides/" : ""}{p.slug}</td>
                 <td>{p.published ? <span className="text-emerald-700">Published</span> : <span className="text-amber-700">Draft</span>}</td>
                 <td className="text-xs">{p.showInFooter ? "Yes" : "—"}</td>
                 <td className="text-xs">{p.metaDescription ? "Done" : <span className="text-amber-700">Missing description</span>}</td>
