@@ -58,7 +58,6 @@ export function Header({ categories, site, pages }: { categories: { name: string
           <nav className="flex items-center gap-7 text-[13px] text-zinc-500">
             <Link href="/shop" className={path === "/shop" || path === "/" ? "border-b border-zinc-900 pb-0.5 text-zinc-900" : "hover:text-zinc-900"}>Parts</Link>
             <Link href="/brands" className={path === "/brands" ? "border-b border-zinc-900 pb-0.5 text-zinc-900" : "hover:text-zinc-900"}>Brands</Link>
-            <Link href="/#visit" className="hover:text-zinc-900">Showroom</Link>
           </nav>
           <Link href="/" className="absolute left-1/2 -translate-x-1/2 text-[28px] font-black tracking-tight" aria-label={`${site.name} home`}>
             <Logo name={site.name} logoUrl={site.logoUrl} />
@@ -67,7 +66,7 @@ export function Header({ categories, site, pages }: { categories: { name: string
             <Link href="/track" className="hover:underline">Track Order</Link>
             <button aria-label="Search" className="p-2" onClick={() => setSearch((s) => !s)}><Search size={19} strokeWidth={1.6} /></button>
             {cartBtn}
-            <Link href="/#visit" className="flex items-center gap-1.5 p-2 hover:underline"><Headset size={19} strokeWidth={1.6} /> Support</Link>
+            <Link href="#contact" className="flex items-center gap-1.5 p-2 hover:underline"><Headset size={19} strokeWidth={1.6} /> Support</Link>
           </div>
         </div>
 
@@ -112,7 +111,7 @@ export function Header({ categories, site, pages }: { categories: { name: string
             ))}
             <div className="px-4 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-zinc-400">Help</div>
             <Link href="/track" className="drawer-link">Track your order</Link>
-            <Link href="/#visit" className="drawer-link">Visit our showroom</Link>
+            <Link href="#contact" className="drawer-link">Contact us</Link>
             {pages.map((p) => <Link key={p.slug} href={`/${p.slug}`} className="drawer-link">{p.title}</Link>)}
           </nav>
         </div>

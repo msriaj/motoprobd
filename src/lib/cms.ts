@@ -41,12 +41,14 @@ export const HOME_SECTIONS = {
   categories: "Category tiles",
   bikes: "Shop by bike",
   popular: "Popular parts (products marked Featured)",
-  featuredPart: "Featured part spotlight",
+  premium: "Premium aftermarket",
   categoryRows: "Category product rows",
   brands: "Shop by brand",
-  premium: "Premium aftermarket",
+  featuredPart: "Featured part spotlight",
   visit: "Visit our showroom + map",
 } as const;
+/** Sections that start switched off (they can be switched on in admin). */
+const HOME_OFF: SectionKey[] = ["featuredPart", "visit"];
 export type SectionKey = keyof typeof HOME_SECTIONS;
 export type Bike = { brand: string; tag: string; models: string[] };
 /** "Visit our showroom" block; address, hours, phone and map location come from the shop info. */
@@ -56,7 +58,7 @@ export type Premium = { title: string; sub: string; brands: string[] };
 export type HomeSettings = { sections: { key: SectionKey; on: boolean }[]; popularTitle: string; categoryRows: number; bikes: Bike[]; visit: Showroom; premium: Premium };
 
 export const HOME_DEFAULTS: HomeSettings = {
-  sections: (Object.keys(HOME_SECTIONS) as SectionKey[]).map((key) => ({ key, on: true })),
+  sections: (Object.keys(HOME_SECTIONS) as SectionKey[]).map((key) => ({ key, on: !HOME_OFF.includes(key) })),
   popularTitle: "Popular Parts",
   categoryRows: 4,
   premium: {
@@ -105,7 +107,7 @@ export const getHome = cache(async (): Promise<HomeSettings> => {
   keys.forEach((key, i) => {
     if (seen.has(key)) return;
     const after = sections.findIndex((x) => x.key === keys[i - 1]);
-    sections.splice(after >= 0 ? after + 1 : sections.length, 0, { key, on: true });
+    sections.splice(after >= 0 ? after + 1 : sections.length, 0, { key, on: !HOME_OFF.includes(key) });
     seen.add(key);
   });
   return { ...h, sections };

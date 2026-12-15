@@ -28,7 +28,7 @@ export default function NotFound() {
         </div>
         <div className="mt-8 max-w-sm">
           <div className="mb-2">Need help ?</div>
-          <Link href="/#visit" className="flex items-center justify-between border-y border-zinc-200 py-3 text-sm text-[#0078cf]">Visit our showroom<ChevronRight size={16} /></Link>
+          <Link href="#contact" className="flex items-center justify-between border-y border-zinc-200 py-3 text-sm text-[#0078cf]">Contact us<ChevronRight size={16} /></Link>
           <Link href="/track" className="flex items-center justify-between border-b border-zinc-200 py-3 text-sm text-[#0078cf]">Track your order<ChevronRight size={16} /></Link>
         </div>
       </div>

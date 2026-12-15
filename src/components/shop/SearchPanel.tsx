@@ -152,7 +152,7 @@ export function SearchPanel({ categories, onClose }: { categories: { name: strin
                 <div className="py-8 text-center">
                   <p className="text-sm text-zinc-700">No parts match “{term}”.</p>
                   <p className="mt-1 text-xs text-zinc-500">Try fewer words, or just the bike model (e.g. “Pulsar 150”).</p>
-                  <Link href="/#visit" onClick={onClose} className="mt-3 inline-block text-sm text-[#0078cf] hover:underline">Can&apos;t find it? Ask us — we&apos;ll source it</Link>
+                  <Link href="#contact" onClick={onClose} className="mt-3 inline-block text-sm text-[#0078cf] hover:underline">Can&apos;t find it? Ask us — we&apos;ll source it</Link>
                 </div>
               )}
               {hits && hits.total > 0 && (

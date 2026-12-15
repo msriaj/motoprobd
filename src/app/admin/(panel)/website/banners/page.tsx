@@ -16,16 +16,14 @@ function BannerForm({ b }: { b?: B }) {
     <form action={saveBanner} className="grid gap-3 md:grid-cols-2">
       {b && <input type="hidden" name="id" value={b.id} />}
       <div className="space-y-2">
-        <input className="input" name="eyebrow" defaultValue={b?.eyebrow} placeholder="Small text above (e.g. Ride safe)" maxLength={40} />
-        <input className="input" name="title" defaultValue={b?.title} placeholder="Big title *" required maxLength={120} />
-        <textarea className="input" rows={2} name="sub" defaultValue={b?.sub} placeholder="Short line under the title" maxLength={200} />
+        <input className="input" name="title" defaultValue={b?.title} placeholder="Short title, a few words *" required maxLength={60} />
         <div className="grid grid-cols-2 gap-2">
           <input className="input" name="ctaLabel" defaultValue={b?.ctaLabel ?? "Shop now"} placeholder="Button text" maxLength={30} />
           <input className="input" name="href" defaultValue={b?.href ?? "/shop"} placeholder="Button link (/shop?cat=helmets)" />
         </div>
       </div>
       <div className="space-y-2">
-        <ImageInput name="imageUrl" label="Picture (right side)" value={b?.imageUrl} hint="Product photo or cut-out, PNG/WebP. Without a picture the icon below is shown." />
+        <ImageInput name="imageUrl" label="Background photo" value={b?.imageUrl} hint="Wide photo (about 1920 × 1080), main subject on the right. Without a photo the colour and icon below are used." />
         <div className="grid grid-cols-2 gap-2">
           <label className="text-xs text-zinc-500">Colour<select className="input" name="theme" defaultValue={b?.theme ?? "dark"}>{Object.entries(BANNER_THEMES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}</select></label>
           <label className="text-xs text-zinc-500">Icon<select className="input" name="icon" defaultValue={b?.icon ?? "bike"}>{ICONS.map((i) => <option key={i}>{i}</option>)}</select></label>

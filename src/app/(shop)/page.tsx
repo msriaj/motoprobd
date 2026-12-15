@@ -90,8 +90,9 @@ export default async function Home() {
             </Link>
           ))}
         </div>
-        <div className="hidden gap-x-6 sm:grid sm:grid-cols-2">
-          {catTiles.map((t) => (
+        <div className="hidden gap-x-6 sm:grid sm:grid-cols-2 lg:grid-cols-3">
+          {/* "All Categories" is left out when it would sit alone on the last desktop row */}
+          {(catTiles.length % 3 === 1 ? catTiles.filter((t) => t.icon !== "all") : catTiles).map((t) => (
             <Link key={t.href} href={t.href} className="flex items-center gap-5 border-b border-zinc-200 px-3 py-4 text-[17px] hover:bg-zinc-50">
               <Icon name={t.icon} className="h-8 w-8 text-zinc-800" />{t.label}
             </Link>
@@ -110,31 +111,37 @@ export default async function Home() {
       </>,
     premium: <>
       {premium.length >= 4 && (
-        <section className="mt-14 bg-zinc-950 text-white">
-          <div className="mx-auto max-w-7xl px-4 py-10 md:py-12">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-red-500">Upgrade your ride</div>
-                <h2 className="mt-1 text-2xl font-semibold md:text-3xl">{home.premium.title}</h2>
-                {home.premium.sub && <p className="mt-1.5 max-w-xl text-sm text-zinc-400">{home.premium.sub}</p>}
+        <section className="mt-14 bg-[#eef1f3] text-zinc-900">
+          <div className="mx-auto max-w-7xl px-4 py-14 md:py-20">
+            <div className="text-center">
+              <div className="text-[11px] font-medium uppercase tracking-[0.35em] text-red-600">The Premium Collection</div>
+              <h2 className="mt-3 text-3xl font-light tracking-tight md:text-5xl">{home.premium.title}</h2>
+              {home.premium.sub && <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 md:text-base">{home.premium.sub}</p>}
+              <div className="mx-auto mt-7 flex max-w-4xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] uppercase tracking-[0.18em] text-zinc-500">
+                {premiumCounts.slice(0, 8).map((c) => (
+                  <Link key={c.brand} href={`/shop?brand=${encodeURIComponent(c.brand)}`} className="transition hover:text-zinc-900">{c.brand.replace(/ - .*/, "")}</Link>
+                ))}
               </div>
-              <Link href="/shop?premium=1" className="hidden items-center gap-1 rounded-full border border-zinc-600 px-4 py-2 text-sm hover:border-white md:inline-flex">
-                See all {premiumTotal.toLocaleString("en-IN")} premium parts →
-              </Link>
             </div>
-            <div className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4">
-              {premiumCounts.map((c) => (
-                <Link key={c.brand} href={`/shop?brand=${encodeURIComponent(c.brand)}`} className="shrink-0 rounded-full border border-zinc-700 px-3.5 py-1.5 text-sm text-zinc-200 hover:border-white hover:text-white">
-                  {c.brand} <span className="text-zinc-500">{c._count._all}</span>
+
+            <div className="no-scrollbar -mx-4 mt-10 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
+              {premium.slice(0, 8).map((p) => (
+                <Link key={p.id} href={`/product/${p.slug}`} className="group w-[62vw] shrink-0 snap-start sm:w-[40vw] md:w-auto">
+                  <div className="overflow-hidden rounded-lg bg-white p-6 transition group-hover:shadow-lg">
+                    <div className="transition duration-500 group-hover:scale-105"><ProductImage p={p} sizes="(max-width: 768px) 62vw, 300px" /></div>
+                  </div>
+                  <div className="mt-4 text-[11px] uppercase tracking-[0.2em] text-red-600">{p.brand.replace(/ - .*/, "")}</div>
+                  <h3 className="mt-1 line-clamp-2 text-[15px] leading-snug text-zinc-900">{p.name}</h3>
+                  <div className="mt-1.5 text-sm text-zinc-600">{tk(toNum(p.salePrice))}</div>
                 </Link>
               ))}
             </div>
-            <div className="mt-6 text-zinc-900">
-              <ProductRow>{premium.map((p) => <div key={p.id} className="snap-start"><ProductCard p={p} /></div>)}</ProductRow>
+
+            <div className="mt-12 text-center">
+              <Link href="/shop?premium=1" className="inline-flex items-center gap-2 rounded-full border border-zinc-900 px-7 py-3 text-sm tracking-wide transition hover:bg-zinc-900 hover:text-white">
+                Explore all {premiumTotal.toLocaleString("en-IN")} premium parts <span aria-hidden>→</span>
+              </Link>
             </div>
-            <Link href="/shop?premium=1" className="mt-6 flex items-center justify-center rounded-full border border-zinc-600 py-2.5 text-sm md:hidden">
-              See all {premiumTotal.toLocaleString("en-IN")} premium parts →
-            </Link>
           </div>
         </section>
       )}
