@@ -17,11 +17,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const s = await getSite();
   // share picture for links on Facebook / WhatsApp: the one set in admin, else the built-in MotoPro card
   const img = [shareImage(s)];
-  const fav = s.faviconUrl;
   return {
-    icons: fav
-      ? { icon: [{ url: fav }], shortcut: [{ url: fav }], ...(fav.endsWith(".png") ? { apple: [{ url: fav }] } : {}) }
-      : { icon: [{ url: "/favicon.ico" }] },
+    // MotoPro "M" icons in public/: tab icon, phone home screen, Apple
+    icons: {
+      icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon-192.png", type: "image/png", sizes: "192x192" }, { url: "/icon-512.png", type: "image/png", sizes: "512x512" }],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    },
+    manifest: "/manifest.webmanifest",
     metadataBase: new URL(process.env.APP_URL ?? "https://motoprobd.com"),
     title: { default: s.seo.title, template: `%s | ${s.name}` },
     description: s.seo.description,

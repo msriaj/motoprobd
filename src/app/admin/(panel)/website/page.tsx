@@ -24,7 +24,6 @@ export default async function WebsiteSettings({ searchParams }: { searchParams: 
           <h2 className="font-semibold">Logo & name</h2>
           <F n="name" l="Shop name" v={s.name} max={60} />
           <ImageInput name="logoUrl" label="Logo" value={s.logoUrl} hint="PNG/WebP with a transparent background works best, about 400×100 px. Used on the website, admin, login page, invoices and packing slips. Without a logo the red/black text logo is shown." />
-          <ImageInput name="faviconUrl" label="Favicon (browser tab icon)" value={s.faviconUrl} upload hint="A square image, at least 512×512 px (PNG with transparent background, or .ico). Also used as the phone home-screen icon. Without one the default icon is used." />
           <div><label className="label" htmlFor="tagline">Short description (footer)</label><textarea id="tagline" className="input" rows={2} name="tagline" defaultValue={s.tagline} maxLength={300} /></div>
         </div>
 

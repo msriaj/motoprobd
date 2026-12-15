@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 
 /** Shop details and logo (Admin → Website → Logo & shop info); home + listing page SEO (Admin → Website → SEO). */
 export type SiteSettings = {
-  name: string; logoUrl: string; faviconUrl: string; tagline: string;
+  name: string; logoUrl: string; tagline: string;
   address: string; hours: string; phone: string; whatsapp: string; email: string; mapQuery: string;
   facebook: string; instagram: string; youtube: string;
   announcement: { on: boolean; text: string; href: string };
@@ -22,7 +22,7 @@ export type SiteSettings = {
 export const shareImage = (s: Pick<SiteSettings, "seo">) => s.seo.ogImage || "/og-default.png";
 
 export const SITE_DEFAULTS: SiteSettings = {
-  name: SITE.name, logoUrl: "", faviconUrl: "",
+  name: SITE.name, logoUrl: "",
   tagline: "Genuine motorcycle parts, helmets & accessories for Bajaj, Yamaha, Honda, TVS, Suzuki, Hero and GPX.",
   address: SITE.address, hours: SITE.hours, phone: SITE.phone, whatsapp: SITE.whatsapp, email: "", mapQuery: "Sector 15, Uttara, Dhaka",
   facebook: "", instagram: "", youtube: "",

@@ -5,7 +5,7 @@ import { requireUser, MANAGERS } from "@/lib/auth";
 import { back, errMsg } from "@/lib/flash";
 import { slugify } from "@/lib/format";
 import { getSite, getHome, saveSetting, BANNER_THEMES, RESERVED_SLUGS } from "@/lib/cms";
-import { imageField, saveFavicon, savePhoto } from "@/lib/uploads";
+import { imageField, savePhoto } from "@/lib/uploads";
 
 const str = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
 const link = (v: string) => {
@@ -28,7 +28,6 @@ export async function saveSiteSettings(fd: FormData) {
     await saveSetting("site", {
       name: str(fd, "name", 60) || cur.name,
       logoUrl: (await imageField(fd, "logoUrl", "logo", cur.logoUrl || null)) ?? "",
-      faviconUrl: (await saveFavicon(fd, cur.faviconUrl || null)) ?? "",
       tagline: str(fd, "tagline", 300),
       address: str(fd, "address", 200), hours: str(fd, "hours", 100), phone, whatsapp, email,
       mapQuery: str(fd, "mapQuery", 200),
