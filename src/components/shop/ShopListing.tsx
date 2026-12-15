@@ -40,9 +40,9 @@ export async function shopMetadata(sp: Params): Promise<Metadata> {
   const customTitle = c ? c.metaTitle : b ? b.metaTitle : q || premium ? "" : s.shopTitle;
   const description = (c ? c.metaDescription : b ? b.metaDescription : q || premium ? "" : s.shopDescription) || auto.description || undefined;
   const title = metaTitle(customTitle, auto.title, site.name);
-  const canonical = c ? catHref(c.slug) : b ? brandHref(b.name) : premium && !q ? "/shop?premium=1" : "/shop";
+  const canonical = c ? catHref(c.slug) : b ? brandHref(b.name) : premium ? "/premium" : "/shop";
   // A category or brand page with extra filters, sorting or paging points Google at the plain page.
-  const filtered = Boolean((c || b) && (q || (c && brand) || one(sp.sort) || one(sp.price) || one(sp.stock) || one(sp.sale) || one(sp.page)));
+  const filtered = Boolean((c || b || premium) && (q || (c && brand) || (premium && (c || b)) || one(sp.sort) || one(sp.price) || one(sp.stock) || one(sp.sale) || one(sp.page)));
   const og = { title: customTitle || `${auto.title} | ${site.name}`, description, url: canonical };
   return {
     title, description, alternates: { canonical },
@@ -51,7 +51,7 @@ export async function shopMetadata(sp: Params): Promise<Metadata> {
   };
 }
 
-export async function ShopListing({ sp, path = "/shop", fixed = "" }: { sp: Params; path?: string; fixed?: "cat" | "brand" | "" }) {
+export async function ShopListing({ sp, path = "/shop", fixed = "" }: { sp: Params; path?: string; fixed?: "cat" | "brand" | "premium" | "" }) {
   const q = one(sp.q).trim(), cat = one(sp.cat), sort = one(sp.sort), brand = one(sp.brand), price = one(sp.price), stock = one(sp.stock), sale = one(sp.sale);
   const premium = one(sp.premium) === "1" ? "1" : "";
   const premiumBrands = premium ? (await getHome()).premium.brands : [];

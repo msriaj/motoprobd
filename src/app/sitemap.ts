@@ -23,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/bike`, changeFrequency: "weekly", priority: 0.8 },
     ...[...bikes.keys()].map((slug) => ({ url: `${base}/bike/${slug}`, changeFrequency: "weekly" as const, priority: 0.8 })),
     ...[...combos].flatMap(([slug, per]) => [...per].filter(([, n]) => n >= MIN_COMBO).map(([cat]) => ({ url: `${base}/bike/${slug}/${cat}`, changeFrequency: "weekly" as const, priority: 0.7 }))),
-    { url: `${base}/shop?premium=1`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${base}/premium`, changeFrequency: "weekly", priority: 0.7 },
     ...cats.map((c) => ({ url: `${base}${catHref(c.slug)}`, priority: 0.7 })),
     ...brands.map((b) => ({ url: `${base}${brandHref(b.brand)}`, priority: 0.6 })),
     ...(pages.some((p) => p.isGuide) ? [{ url: `${base}/guides`, changeFrequency: "weekly" as const, priority: 0.6 }] : []),

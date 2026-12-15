@@ -147,7 +147,7 @@ export default async function Home() {
             </div>
 
             <div className="mt-12 text-center">
-              <Link href="/shop?premium=1" className="inline-flex items-center gap-2 rounded-full border border-zinc-900 px-7 py-3 text-sm tracking-wide transition hover:bg-zinc-900 hover:text-white">
+              <Link href="/premium" className="inline-flex items-center gap-2 rounded-full border border-zinc-900 px-7 py-3 text-sm tracking-wide transition hover:bg-zinc-900 hover:text-white">
                 Explore all {premiumTotal.toLocaleString("en-IN")} premium parts <span aria-hidden>→</span>
               </Link>
             </div>

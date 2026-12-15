@@ -53,7 +53,7 @@ export type SectionKey = keyof typeof HOME_SECTIONS;
 export type Bike = { brand: string; tag: string; models: string[] };
 /** "Visit our showroom" block; address, hours, phone and map location come from the shop info. */
 export type Showroom = { title: string; note: string; photos: string[]; map: boolean };
-/** "Premium aftermarket" block: performance / upgrade brands, their parts in a row, and /shop?premium=1. */
+/** "Premium aftermarket" block: performance / upgrade brands, their parts in a row, and /premium. */
 export type Premium = { title: string; sub: string; brands: string[] };
 export type HomeSettings = { sections: { key: SectionKey; on: boolean }[]; popularTitle: string; categoryRows: number; bikes: Bike[]; visit: Showroom; premium: Premium };
 
@@ -126,7 +126,7 @@ export const BANNER_THEMES: Record<string, { label: string; cls: string }> = {
 };
 
 /** Paths a CMS page may not use (they're real shop routes). */
-export const RESERVED_SLUGS = ["admin", "api", "shop", "brands", "cart", "checkout", "track", "order", "product", "uploads", "products", "sitemap.xml", "robots.txt", "bike", "brand", "category", "guides"];
+export const RESERVED_SLUGS = ["admin", "api", "shop", "brands", "cart", "checkout", "track", "order", "product", "uploads", "products", "sitemap.xml", "robots.txt", "bike", "brand", "category", "guides", "premium"];
 
 /** First run: the three original home slides and draft policy pages to review and publish. */
 export async function ensureCmsDefaults() {
