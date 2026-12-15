@@ -60,7 +60,6 @@ export function HelpButton({ site }: { site: { whatsapp: string; phone: string; 
 export function TrustStrip() {
   const items = [
     { icon: "truck", t: "Delivery all over Bangladesh", s: "Free over TK 5,000" },
-    { icon: "cash", t: "Cash on delivery", s: "Pay when you receive" },
     { icon: "shield", t: "Genuine parts", s: "Warranty on selected items" },
     { icon: "pin", t: "Showroom in Uttara", s: "Sector 15, Dhaka" },
   ];

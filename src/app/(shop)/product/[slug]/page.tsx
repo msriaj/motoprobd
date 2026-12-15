@@ -38,7 +38,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const faq = (site: { address: string; hours: string }) => [
   ["How fast is delivery?", "Inside Dhaka usually 1–2 days (TK 70). Outside Dhaka 2–4 days (TK 130). Free delivery on orders over TK 5,000."],
-  ["Can I pay cash on delivery?", "Yes. Pay the delivery person when you receive the parcel. Online payment with bKash, Nagad, Rocket and cards is also supported."],
   ["Will this part fit my bike?", "Check the “Fits” box above. Not sure? Tap the help button or visit our showroom with your bike model and year."],
   ["What is the exchange policy?", "Unused parts in original packaging can be exchanged within 7 days with the invoice. Electrical parts are exchanged only if faulty."],
   ["Can I pick up from the showroom?", `Yes — ${site.address}, ${site.hours}.`],

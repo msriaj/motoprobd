@@ -29,7 +29,7 @@ export const SITE_DEFAULTS: SiteSettings = {
   announcement: { on: false, text: "", href: "" },
   seo: {
     title: "MotoPro — Motorcycle Parts Shop in Uttara, Dhaka",
-    description: "Genuine motorcycle parts, helmets and accessories in Uttara, Dhaka. Cash on delivery all over Bangladesh.",
+    description: "Genuine motorcycle parts, helmets and accessories in Uttara, Dhaka. Delivery all over Bangladesh.",
     ogImage: "",
     shopTitle: "", shopDescription: "", brandsTitle: "", brandsDescription: "",
   },
@@ -139,12 +139,12 @@ export async function ensureCmsDefaults() {
     if (!(await tx.banner.count())) await tx.banner.createMany({ data: [
       { eyebrow: "Ride safe", title: "Helmets from MT, TORQ, AXXIS & ORIGINE", sub: "Full-face and modular helmets in every size — try them on at our Uttara showroom.", ctaLabel: "Shop helmets", href: "/shop?cat=helmets", theme: "dark", icon: "helmets", sortOrder: 1 },
       { eyebrow: "GPX spare parts", title: "Genuine GPX engine & body parts", sub: "Engine, electrical, lights and body panels for GPX bikes.", ctaLabel: "Shop GPX parts", href: "/shop?brand=GPX", theme: "red", icon: "engine-parts", sortOrder: 2 },
-      { eyebrow: "Cash on delivery", title: "Parts delivered all over Bangladesh", sub: "Inside Dhaka TK 70 · Outside TK 130 · Free over TK 5,000.", ctaLabel: "Start shopping", href: "/shop", theme: "light", icon: "bike", sortOrder: 3 },
+      { eyebrow: "", title: "Delivered across Bangladesh", sub: "Inside Dhaka TK 70 · Outside TK 130 · Free over TK 5,000.", ctaLabel: "Start shopping", href: "/shop", theme: "light", icon: "bike", sortOrder: 3 },
     ] });
     if (!(await tx.page.count())) await tx.page.createMany({ data: [
       { slug: "about", title: "About MotoPro", sortOrder: 1, metaDescription: "MotoPro is a motorcycle parts and helmet shop in Uttara, Dhaka.", body: `MotoPro is a motorcycle parts and accessories shop in Uttara, Dhaka.\n\n## Visit us\n${SITE.address}\n\n${SITE.hours}` },
       { slug: "return-policy", title: "Return & exchange policy", sortOrder: 2, metaDescription: "How returns and exchanges work at MotoPro.", body: "Parts can be exchanged within 7 days with the invoice.\n\n- Items must be unused and in their original packaging.\n- Electrical parts are exchanged only if faulty.\n\nPlease review and edit this page before publishing." },
-      { slug: "delivery", title: "Delivery information", sortOrder: 3, metaDescription: "Delivery charges and times for MotoPro orders.", body: "- Inside Dhaka: TK 70\n- Outside Dhaka: TK 130\n- Free delivery over TK 5,000\n\nCash on delivery is available all over Bangladesh." },
+      { slug: "delivery", title: "Delivery information", sortOrder: 3, metaDescription: "Delivery charges and times for MotoPro orders.", body: "- Inside Dhaka: TK 70\n- Outside Dhaka: TK 130\n- Free delivery over TK 5,000" },
       { slug: "privacy", title: "Privacy policy", sortOrder: 4, metaDescription: "How MotoPro uses your information.", body: "We use your name, phone number and address only to deliver your order and contact you about it.\n\nPlease review and edit this page before publishing." },
       { slug: "terms", title: "Terms & conditions", sortOrder: 5, metaDescription: "Terms for buying from MotoPro.", body: "Please write your terms here before publishing." },
     ], skipDuplicates: true });

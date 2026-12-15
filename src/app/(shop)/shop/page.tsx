@@ -27,9 +27,9 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
   const b = !c && brand ? await brandByName(brand) : null;
   const s = site.seo;
   const auto = c ? autoCategory(c, site.name) : b ? autoBrand(b, site.name)
-    : q ? { title: `${clip(q, 40)} parts price in BD`, description: clip(`Search results for “${q}”: motorcycle parts with prices in Bangladesh at ${site.name}, Uttara, Dhaka. Cash on delivery all over BD.`, 160) }
-    : premium ? { title: "Premium aftermarket motorcycle parts in Bangladesh", description: "Performance upgrades from racing brands like Brembo, Akrapovic, Racing Boy and Project One, with prices in Bangladesh. Cash on delivery all over BD." }
-    : { title: "Shop motorcycle parts online", description: "Browse genuine motorcycle parts, helmets and accessories with prices in Bangladesh. Cash on delivery all over BD." };
+    : q ? { title: `${clip(q, 40)} parts price in BD`, description: clip(`Search results for “${q}”: motorcycle parts with prices in Bangladesh at ${site.name}, Uttara, Dhaka. Delivery all over BD.`, 160) }
+    : premium ? { title: "Premium aftermarket motorcycle parts in Bangladesh", description: "Performance upgrades from racing brands like Brembo, Akrapovic, Racing Boy and Project One, with prices in Bangladesh. Delivery all over BD." }
+    : { title: "Shop motorcycle parts online", description: "Browse genuine motorcycle parts, helmets and accessories with prices in Bangladesh. Delivery all over BD." };
   const customTitle = c ? c.metaTitle : b ? b.metaTitle : q || premium ? "" : s.shopTitle;
   const description = (c ? c.metaDescription : b ? b.metaDescription : q || premium ? "" : s.shopDescription) || auto.description || undefined;
   const title = metaTitle(customTitle, auto.title);
@@ -113,7 +113,7 @@ export default async function Shop({ searchParams }: { searchParams: SP }) {
         <FilterBar categories={cats} brands={brands.map((b) => b.brand).filter(Boolean)} ranges={Object.fromEntries(Object.entries(PRICE_RANGES).map(([k, v]) => [k, v.label]))}
           values={{ q, cat, sort, brand, price, stock, sale, premium }} />
         <div className="my-5 hidden items-center justify-center gap-2 border border-sky-200 sm:flex bg-sky-50 px-4 py-3 text-center text-sm text-sky-900">
-          <Truck size={18} className="shrink-0" /> Cash on delivery all over Bangladesh · Free delivery over TK 5,000 · Pick up from our Sector 15, Uttara showroom
+          <Truck size={18} className="shrink-0" /> Delivery all over Bangladesh · Free delivery over TK 5,000
         </div>
         <h2 className="sr-only">Products</h2>
         {items.length ? (

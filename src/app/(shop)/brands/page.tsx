@@ -29,7 +29,7 @@ export default async function BrandsPage() {
   return (
     <>
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Brands" }]} />
-      <PageTitle sub={`${brands.length} brands · genuine stock with cash on delivery`}>Shop by Brand</PageTitle>
+      <PageTitle sub={`${brands.length} brands · genuine stock, delivered across Bangladesh`}>Shop by Brand</PageTitle>
 
       <section className="mx-auto max-w-7xl px-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">

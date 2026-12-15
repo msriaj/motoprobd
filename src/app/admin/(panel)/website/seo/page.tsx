@@ -66,7 +66,7 @@ export default async function SeoPage({ searchParams }: { searchParams: SP }) {
         <section className="card space-y-3">
           <h2 className="font-semibold">All parts page <span className="font-normal text-zinc-500">/shop</span></h2>
           <SeoFields path="/shop" siteName={site.name} title={s.shopTitle} description={s.shopDescription} names={{ title: "shopTitle", description: "shopDescription" }}
-            auto={{ title: "Shop motorcycle parts online", description: "Browse genuine motorcycle parts, helmets and accessories with prices in Bangladesh. Cash on delivery all over BD." }} />
+            auto={{ title: "Shop motorcycle parts online", description: "Browse genuine motorcycle parts, helmets and accessories with prices in Bangladesh. Delivery all over BD." }} />
         </section>
         <section className="card space-y-3">
           <h2 className="font-semibold">Brands page <span className="font-normal text-zinc-500">/brands</span></h2>
