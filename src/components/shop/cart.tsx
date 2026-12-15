@@ -165,30 +165,30 @@ function CartDrawer() {
     <div className={`fixed inset-0 z-[60] ${drawer ? "" : "pointer-events-none"}`} inert={!drawer}>
       <div className={`absolute inset-0 bg-black/40 transition-opacity ${drawer ? "opacity-100" : "opacity-0"}`} onClick={closeDrawer} />
       <aside role="dialog" aria-label="Shopping cart"
-        className={`absolute right-0 top-0 flex h-full w-[340px] max-w-[90vw] flex-col bg-white shadow-xl transition-transform duration-300 ${drawer ? "translate-x-0" : "translate-x-full"}`}>
+        className={`absolute right-0 top-0 flex h-full w-[340px] max-w-[90vw] flex-col sm:w-[440px] lg:w-[480px] bg-white shadow-xl transition-transform duration-300 ${drawer ? "translate-x-0" : "translate-x-full"}`}>
         {drawer && <button type="button" aria-label="Close cart" onClick={closeDrawer} className="absolute -left-11 top-0 hidden h-11 w-11 items-center justify-center bg-white sm:flex"><X size={22} /></button>}
-        <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-3 text-sm">
+        <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-3 text-sm sm:px-6 sm:py-4 sm:text-base">
           {justAdded ? <><CircleCheck size={18} className="text-emerald-600" /> This item has been added to your cart</> : <span className="font-medium">Your cart</span>}
           <button type="button" aria-label="Close cart" onClick={closeDrawer} className="ml-auto p-1 sm:hidden"><X size={20} /></button>
         </div>
         <div className="flex-1 overflow-y-auto">
           {items.length === 0 && <p className="px-4 py-10 text-center text-sm text-zinc-500">Your cart is empty.</p>}
           {items.map((i) => (
-            <div key={keyOf(i)} className="flex gap-3 border-b border-zinc-100 px-4 py-3 text-sm">
-              <Link href={`/product/${i.slug}`} className="h-16 w-16 shrink-0 overflow-hidden rounded-sm bg-[#f4f4f4]" tabIndex={-1} aria-hidden>
+            <div key={keyOf(i)} className="flex gap-3 border-b border-zinc-100 px-4 py-3 text-sm sm:gap-4 sm:px-6 sm:py-4 sm:text-[15px]">
+              <Link href={`/product/${i.slug}`} className="h-16 w-16 shrink-0 overflow-hidden rounded-sm bg-[#f4f4f4] sm:h-24 sm:w-24" tabIndex={-1} aria-hidden>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {i.image && <img src={i.image} alt="" width={64} height={64} className="h-full w-full object-contain" />}
+                {i.image && <img src={i.image} alt="" width={96} height={96} className="h-full w-full object-contain" />}
               </Link>
               <div className="min-w-0 flex-1">
               <div className="flex justify-between gap-3">
                 <Link href={`/product/${i.slug}`} className="line-clamp-2 font-medium leading-snug hover:underline">{i.name}</Link>
                 <span className="shrink-0 text-[#0078cf]">{tk(i.price * i.qty)}</span>
               </div>
-              {i.size && <div className="mt-1 text-xs text-zinc-600">Size {i.size}</div>}
-              <div className="mt-0.5 text-xs text-zinc-600">{tk(i.price)} each{onRequest(i) && <span className="ml-1.5 rounded-sm bg-amber-50 px-1.5 py-0.5 text-amber-900">On request</span>}</div>
+              {i.size && <div className="mt-1 text-xs text-zinc-600 sm:text-sm">Size {i.size}</div>}
+              <div className="mt-0.5 text-xs text-zinc-600 sm:text-sm">{tk(i.price)} each{onRequest(i) && <span className="ml-1.5 rounded-sm bg-amber-50 px-1.5 py-0.5 text-amber-900">On request</span>}</div>
               <div className="mt-2 flex items-center">
                 <button type="button" aria-label="Decrease" className="p-1 text-zinc-600" onClick={() => setQty(keyOf(i), i.qty - 1)}><Minus size={14} /></button>
-                <span className="w-7 text-center text-xs">{i.qty}</span>
+                <span className="w-7 text-center text-xs sm:text-sm">{i.qty}</span>
                 <button type="button" aria-label="Increase" className="p-1 text-zinc-600 disabled:opacity-30" disabled={total(i.productId) >= limit(i)} onClick={() => setQty(keyOf(i), i.qty + 1)}><Plus size={14} /></button>
                 <button type="button" className="ml-auto flex items-center gap-1 text-xs text-zinc-600 hover:text-zinc-900" onClick={() => setQty(keyOf(i), 0)}><X size={13} /> Remove</button>
               </div>
@@ -196,8 +196,8 @@ function CartDrawer() {
             </div>
           ))}
         </div>
-        <div className="space-y-3 border-t border-zinc-100 p-4">
-          <div className="flex justify-between text-base"><span>Subtotal</span><span className="text-[#0078cf]">{tk(subtotal)}</span></div>
+        <div className="space-y-3 border-t border-zinc-100 p-4 sm:p-6">
+          <div className="flex justify-between text-base sm:text-lg"><span>Subtotal</span><span className="text-[#0078cf]">{tk(subtotal)}</span></div>
           {items.length > 0 && (toFree > 0 ? (
             <div>
               <p className="text-xs text-zinc-700">Add <b>{tk(toFree)}</b> more for free delivery</p>
@@ -205,7 +205,7 @@ function CartDrawer() {
             </div>
           ) : <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700"><CircleCheck size={14} /> You get free delivery</p>)}
           <p className="flex items-center gap-1.5 text-xs text-zinc-600"><Info size={13} /> Delivery TK 70 in Dhaka, TK 130 outside. Free pickup from our Uttara showroom.</p>
-          {items.length > 0 && <Link href="/checkout" className="gp-btn h-11 w-full rounded-md">Continue to Checkout</Link>}
+          {items.length > 0 && <Link href="/checkout" className="gp-btn h-11 w-full rounded-md sm:h-12 sm:text-base">Continue to Checkout</Link>}
           <button type="button" onClick={closeDrawer} className="flex w-full items-center justify-center gap-1 py-1 text-sm"><ChevronLeft size={16} /> Continue Shopping</button>
         </div>
       </aside>
