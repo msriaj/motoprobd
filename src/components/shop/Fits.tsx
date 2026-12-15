@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { Icon } from "./icons";
 
@@ -13,7 +14,7 @@ export function groupFits(list: string[]) {
   return { family, models };
 }
 
-export function Fits({ bikes }: { bikes: string[] }) {
+export function Fits({ bikes, links = [] }: { bikes: string[]; links?: (string | null)[] }) {
   if (!bikes.length) return null;
   const universal = bikes.length === 1 && /^universal/i.test(bikes[0]);
   const { family, models } = groupFits(bikes);
@@ -30,7 +31,11 @@ export function Fits({ bikes }: { bikes: string[] }) {
             {family && <div className="mb-1.5 text-xs uppercase tracking-wide text-zinc-500">{family}</div>}
             <ul className="flex flex-wrap gap-1.5">
               {models.map((m, i) => (
-                <li key={i} className="rounded-full border border-zinc-300 bg-white px-3 py-1 text-[13px] text-zinc-800">{m}</li>
+                <li key={i}>
+                  {links[i]
+                    ? <Link href={links[i]!} className="block rounded-full border border-zinc-300 bg-white px-3 py-1 text-[13px] text-zinc-800 hover:border-zinc-700" title={`All ${bikes[i]} parts`}>{m}</Link>
+                    : <span className="block rounded-full border border-zinc-300 bg-white px-3 py-1 text-[13px] text-zinc-800">{m}</span>}
+                </li>
               ))}
             </ul>
           </div>

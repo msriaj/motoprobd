@@ -4,6 +4,8 @@ import Link from "next/link";
 import { brandByName } from "@/lib/brands";
 import { brandHref } from "@/components/shop/BrandLogo";
 import { Fits } from "@/components/shop/Fits";
+import { bikeForName } from "@/lib/bikes";
+import { bikeCounts } from "@/lib/bikeCounts";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -50,6 +52,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const related = await db.product.findMany({ where: { categoryId: p.categoryId, isActive: true, id: { not: p.id } }, include: { category: true }, take: 8 });
   const price = toNum(p.salePrice), compare = p.comparePrice ? toNum(p.comparePrice) : null;
   const fits = p.sizes ? [] : p.compatibleBikes.split(",").map((s) => s.trim()).filter(Boolean);
+  const bikeN = await bikeCounts();
+  const fitLinks = fits.map((f) => { const m = bikeForName(f); return m && bikeN.has(m.slug) ? `/bike/${m.slug}?v=${encodeURIComponent(f)}` : null; });
   const specs: [string, string][] = [
     ["Brand", p.brand || "—"], ["Category", p.category.name], ["Part code (SKU)", p.sku],
     [p.sizes ? "Available sizes" : "Compatible bikes", p.sizes || p.compatibleBikes || "—"], ...(p.warrantyMonths ? [["Warranty", `${p.warrantyMonths} months`] as [string, string]] : []),
@@ -89,7 +93,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <div className="mt-3"><Price price={price} compare={compare} big /></div>
             {compare && compare > price && <div className="mt-1 text-sm text-emerald-700">You save {tk(compare - price)}</div>}
           </div>
-          <Fits bikes={fits} />
+          <Fits bikes={fits} links={fitLinks} />
           <div className="grid grid-cols-[110px_1fr] items-center">
             <span className="text-sm text-zinc-700">Availability</span>
             <span className={`text-sm ${p.stock > 0 ? "text-emerald-700" : "text-amber-700"}`}>{specs.find(([k]) => k === "Availability")![1]}{p.stock <= 0 && <span className="text-zinc-600"> · we source it for you</span>}</span>

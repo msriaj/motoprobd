@@ -57,6 +57,7 @@ export function Header({ categories, site, pages }: { categories: { name: string
         <div className="relative mx-auto hidden h-14 max-w-7xl items-center px-6 lg:flex">
           <nav className="flex items-center gap-7 text-[13px] text-zinc-500">
             <Link href="/shop" className={path === "/shop" || path === "/" ? "border-b border-zinc-900 pb-0.5 text-zinc-900" : "hover:text-zinc-900"}>Parts</Link>
+            <Link href="/bike" className={path.startsWith("/bike") ? "border-b border-zinc-900 pb-0.5 text-zinc-900" : "hover:text-zinc-900"}>Bikes</Link>
             <Link href="/brands" className={path === "/brands" ? "border-b border-zinc-900 pb-0.5 text-zinc-900" : "hover:text-zinc-900"}>Brands</Link>
           </nav>
           <Link href="/" className="absolute left-1/2 -translate-x-1/2 text-[28px] font-black tracking-tight" aria-label={`${site.name} home`}>
@@ -104,6 +105,7 @@ export function Header({ categories, site, pages }: { categories: { name: string
             </div>
             <Link href="/" className="drawer-link">Home</Link>
             <Link href="/shop" className="drawer-link">All parts</Link>
+            <Link href="/bike" className="drawer-link">Shop by bike</Link>
             <Link href="/brands" className="drawer-link">Brands</Link>
             <div className="px-4 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-zinc-400">Categories</div>
             {categories.map((c) => (

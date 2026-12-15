@@ -11,6 +11,8 @@ import { ProductRow } from "@/components/shop/ProductRow";
 import { SectionTitle, SeeAll } from "@/components/shop/bits";
 import { BrandTile } from "@/components/shop/BrandLogo";
 import { Icon } from "@/components/shop/icons";
+import { bikeForAlias } from "@/lib/bikes";
+import { bikeCounts } from "@/lib/bikeCounts";
 
 /** Photos in public/bikes/<brand>.webp for the "Shop by bike" cards (brand -> the model shown). Other brands get the bike icon. */
 const BIKE_PHOTO: Record<string, string> = {
@@ -24,7 +26,7 @@ export const metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   await ensureCmsDefaults();
-  const [site, home, banners, cats, featured, byCat, topBrands] = await Promise.all([
+  const [site, home, banners, cats, featured, byCat, topBrands, bikeN] = await Promise.all([
     getSite(), getHome(),
     db.banner.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     db.category.findMany({ where: { products: { some: { isActive: true } } }, orderBy: { name: "asc" } }), // empty categories are hidden
@@ -34,7 +36,13 @@ export default async function Home() {
       include: { products: { where: { isActive: true }, include: { category: true }, take: 12, orderBy: [{ imageUrl: { sort: "asc", nulls: "last" } }, { stock: "desc" }] } },
     }),
     db.brand.findMany({ where: { featured: true, logoUrl: { not: null } }, orderBy: { sortOrder: "asc" }, take: 12 }),
+    bikeCounts(),
   ]);
+  /** Home "Shop by bike" chip → its bike page, or a search when there is none. */
+  const bikeHref = (maker: string, word: string) => {
+    const m = bikeForAlias(maker, word);
+    return m && bikeN.has(m.slug) ? `/bike/${m.slug}` : `/shop?q=${encodeURIComponent(word)}`;
+  };
   // Premium aftermarket: a mix across brands (one per brand in turn), in-stock and pricier parts first.
   const premiumWhere = { isActive: true, brand: { in: home.premium.brands, mode: "insensitive" as const } };
   const [premiumPool, premiumCounts] = home.premium.brands.length
@@ -191,14 +199,14 @@ export default async function Home() {
             <div key={b.brand} className="relative rounded-sm border border-zinc-200 px-4 pb-4 pt-6 text-center">
               <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-red-100 px-3 py-0.5 text-[11px] text-red-700">{b.tag}</span>
               {BIKE_PHOTO[b.brand.toLowerCase()] ? (
-                <Link href={`/shop?brand=${encodeURIComponent(b.brand)}`} className="block">
+                <Link href={`/bike#${b.brand.toLowerCase().replace(/\s+/g, "-")}`} className="block">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/bikes/${b.brand.toLowerCase()}.webp`} alt={`${BIKE_PHOTO[b.brand.toLowerCase()]} parts`} width={480} height={300} loading="lazy" className="mx-auto aspect-[8/5] w-full object-contain" />
                 </Link>
               ) : <Icon name="bike" className="mx-auto h-10 w-10 text-zinc-700" />}
               <div className="mt-2 text-lg">{b.brand}</div>
               <div className="mt-2 flex flex-wrap justify-center gap-1">
-                {b.models.map((m) => <Link key={m} href={`/shop?q=${encodeURIComponent(m)}`} className="gp-chip hover:border-zinc-700 hover:text-zinc-900">{m}</Link>)}
+                {b.models.map((m) => <Link key={m} href={bikeHref(b.brand, m)} className="gp-chip hover:border-zinc-700 hover:text-zinc-900">{m}</Link>)}
               </div>
             </div>
           ))}
