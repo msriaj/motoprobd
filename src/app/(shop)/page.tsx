@@ -13,7 +13,7 @@ import { BrandTile } from "@/components/shop/BrandLogo";
 import { Icon } from "@/components/shop/icons";
 import { bikeForAlias } from "@/lib/bikes";
 import { bikeCounts } from "@/lib/bikeCounts";
-import { catHref, brandHref } from "@/lib/links";
+import { catHref } from "@/lib/links";
 
 /** Photos in public/bikes/<brand>.webp for the "Shop by bike" cards (brand -> the model shown). Other brands get the bike icon. */
 const BIKE_PHOTO: Record<string, string> = {
@@ -120,37 +120,33 @@ export default async function Home() {
       </>,
     premium: <>
       {premium.length >= 4 && (
-        <section className="mt-14 bg-[#eef1f3] text-zinc-900">
-          <div className="mx-auto max-w-7xl px-4 py-14 md:py-20">
-            <div className="text-center">
-              <div className="text-[11px] font-medium uppercase tracking-[0.35em] text-red-600">The Premium Collection</div>
-              <h2 className="mt-3 text-3xl font-light tracking-tight md:text-5xl">{home.premium.title}</h2>
-              {home.premium.sub && <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 md:text-base">{home.premium.sub}</p>}
-              <div className="mx-auto mt-7 flex max-w-4xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] uppercase tracking-[0.18em] text-zinc-500">
-                {premiumCounts.slice(0, 8).map((c) => (
-                  <Link key={c.brand} href={brandHref(c.brand)} className="transition hover:text-zinc-900">{c.brand.replace(/ - .*/, "")}</Link>
-                ))}
-              </div>
+        <section className="mx-auto mt-14 max-w-7xl px-4">
+          {/* Photo banner: one line and one button; the parts below do the rest. */}
+          <Link href="/premium" className="group relative block overflow-hidden rounded-xl bg-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/hero/premium.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[75%_center] transition duration-700 group-hover:scale-[1.03]" />
+            {/* Phones: text sits bottom-left on a dark fade, clear of the parts in the photo. Larger screens: centred on the left. */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent sm:bg-gradient-to-r sm:from-black/85 sm:via-black/50" />
+            <div className="relative flex h-[260px] flex-col justify-end p-5 text-white sm:h-[300px] sm:justify-center sm:px-10 md:h-[340px] md:px-12">
+              <h2 className="text-2xl font-light leading-tight tracking-tight sm:max-w-md sm:text-4xl md:text-5xl">{home.premium.title}</h2>
+              <span className="mt-4 inline-flex sm:mt-6 w-fit items-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-medium text-zinc-900 transition group-hover:bg-red-600 group-hover:text-white">
+                Shop {premiumTotal.toLocaleString("en-IN")} parts <span aria-hidden>→</span>
+              </span>
             </div>
+          </Link>
 
-            <div className="no-scrollbar -mx-4 mt-10 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
-              {premium.slice(0, 8).map((p) => (
-                <Link key={p.id} href={`/product/${p.slug}`} className="group w-[62vw] shrink-0 snap-start sm:w-[40vw] md:w-auto">
-                  <div className="overflow-hidden rounded-lg bg-white p-6 transition group-hover:shadow-lg">
-                    <div className="transition duration-500 group-hover:scale-105"><ProductImage p={p} sizes="(max-width: 768px) 62vw, 300px" /></div>
-                  </div>
-                  <div className="mt-4 text-[11px] uppercase tracking-[0.2em] text-red-600">{p.brand.replace(/ - .*/, "")}</div>
-                  <h3 className="mt-1 line-clamp-2 text-[15px] leading-snug text-zinc-900">{p.name}</h3>
-                  <div className="mt-1.5 text-sm text-zinc-600">{tk(toNum(p.salePrice))}</div>
-                </Link>
-              ))}
-            </div>
-
-            <div className="mt-12 text-center">
-              <Link href="/premium" className="inline-flex items-center gap-2 rounded-full border border-zinc-900 px-7 py-3 text-sm tracking-wide transition hover:bg-zinc-900 hover:text-white">
-                Explore all {premiumTotal.toLocaleString("en-IN")} premium parts <span aria-hidden>→</span>
+          {/* 2×2 on phones so all four show at once; one row of four from tablets up. */}
+          <div className="mt-4 grid grid-cols-2 gap-3 md:mt-6 md:grid-cols-4 md:gap-4">
+            {premium.slice(0, 4).map((p) => (
+              <Link key={p.id} href={`/product/${p.slug}`} className="group min-w-0">
+                <div className="overflow-hidden rounded-lg bg-[#f4f5f6] p-3 sm:p-6">
+                  <div className="transition duration-500 group-hover:scale-105"><ProductImage p={p} sizes="(max-width: 768px) 45vw, 300px" /></div>
+                </div>
+                <div className="mt-2.5 truncate text-[10px] uppercase tracking-[0.18em] text-zinc-600 sm:text-[11px]">{p.brand.replace(/ - .*/, "")}</div>
+                <h3 className="mt-0.5 line-clamp-1 text-sm text-zinc-900 sm:text-[15px]">{p.name}</h3>
+                <div className="mt-1 text-sm text-zinc-700">{tk(toNum(p.salePrice))}</div>
               </Link>
-            </div>
+            ))}
           </div>
         </section>
       )}
