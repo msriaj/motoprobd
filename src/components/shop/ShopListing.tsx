@@ -30,7 +30,7 @@ type Params = Record<string, string | string[] | undefined>;
 
 export async function shopMetadata(sp: Params): Promise<Metadata> {
   const q = one(sp.q), cat = one(sp.cat), brand = one(sp.brand), premium = one(sp.premium) === "1";
-  const [c, site] = await Promise.all([cat ? db.category.findUnique({ where: { slug: cat } }) : null, getSite()]);
+  const [c, site] = await Promise.all([cat ? db.category.findUnique({ where: { slug: cat }, include: { _count: { select: { products: { where: { isActive: true } } } } } }) : null, getSite()]);
   const b = !c && brand ? await brandByName(brand) : null;
   const s = site.seo;
   const auto = c ? autoCategory(c, site.name) : b ? autoBrand(b, site.name)
@@ -39,7 +39,7 @@ export async function shopMetadata(sp: Params): Promise<Metadata> {
     : { title: "Shop motorcycle parts online", description: "Browse genuine motorcycle parts, helmets and accessories with prices in Bangladesh. Delivery all over BD." };
   const customTitle = c ? c.metaTitle : b ? b.metaTitle : q || premium ? "" : s.shopTitle;
   const description = (c ? c.metaDescription : b ? b.metaDescription : q || premium ? "" : s.shopDescription) || auto.description || undefined;
-  const title = metaTitle(customTitle, auto.title);
+  const title = metaTitle(customTitle, auto.title, site.name);
   const canonical = c ? catHref(c.slug) : b ? brandHref(b.name) : premium && !q ? "/shop?premium=1" : "/shop";
   // A category or brand page with extra filters, sorting or paging points Google at the plain page.
   const filtered = Boolean((c || b) && (q || (c && brand) || one(sp.sort) || one(sp.price) || one(sp.stock) || one(sp.sale) || one(sp.page)));

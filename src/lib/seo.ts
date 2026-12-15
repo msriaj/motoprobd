@@ -11,10 +11,12 @@ export const clip = (s: string, n: number) => {
 export const TITLE_MAX = 70;
 export const DESC_MAX = 170;
 
-export function autoCategory(c: { name: string }, shop = "MotoPro") {
+export function autoCategory(c: { name: string; _count?: { products: number } }, shop = "MotoPro") {
+  const what = `motorcycle ${c.name.toLowerCase()}`;
+  const n = c._count?.products;
   return {
-    title: `${c.name} — motorcycle parts price in Bangladesh`,
-    description: clip(`Buy ${c.name.toLowerCase()} online at ${shop}. Genuine stock, best price in Bangladesh, delivered all over BD.`, 160),
+    title: `Motorcycle ${c.name.toLowerCase()} price in Bangladesh`,
+    description: clip(`Buy ${what} online${n ? `: ${n}+ items` : ""} for Bajaj, Yamaha, Suzuki, Honda, TVS and more, with prices in BD. Delivery all over Bangladesh.`, 160),
   };
 }
 
@@ -34,5 +36,9 @@ export function autoProduct(p: { name: string; brand: string; compatibleBikes: s
   };
 }
 
-/** Next.js metadata title: a custom title is used as-is; an automatic one goes through the "%s | Shop" template. */
-export const metaTitle = (custom: string, auto: string) => (custom.trim() ? { absolute: custom.trim() } : auto);
+/** Next.js metadata title: a custom title is used as-is; an automatic one goes through the "%s | Shop" template when it fits. */
+export const metaTitle = (custom: string, auto: string, shop = "MotoPro") =>
+  custom.trim() ? { absolute: custom.trim() } : fitTitle(auto, shop);
+
+/** Google shows about 60 characters of a title: a long automatic title drops the " | shop" ending instead of being cut. */
+export const fitTitle = (auto: string, shop = "MotoPro") => (`${auto} | ${shop}`.length > 60 ? { absolute: auto } : auto);

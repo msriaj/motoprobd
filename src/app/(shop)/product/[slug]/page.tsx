@@ -21,6 +21,7 @@ import { TrackView } from "@/components/shop/Analytics";
 import { thumb } from "@/lib/services/productSearch";
 import { Breadcrumb, SectionTitle } from "@/components/shop/bits";
 import { catHref } from "@/lib/links";
+import { DELIVERY, FREE_DELIVERY_OVER } from "@/lib/services/orders";
 
 const getProduct = cache((slug: string) => db.product.findFirst({ where: { slug, isActive: true }, include: { category: true } }));
 
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const ogTitle = p.metaTitle || `${auto.title} | ${site.name}`;
   const images = [{ url: p.imageUrl || shareImage(site), alt: p.name }];
   return {
-    title: metaTitle(p.metaTitle, auto.title), description,
+    title: metaTitle(p.metaTitle, auto.title, site.name), description,
     alternates: { canonical: `/product/${p.slug}` },
     openGraph: { type: "website", title: ogTitle, description, url: `/product/${p.slug}`, images },
     twitter: { card: "summary_large_image", title: ogTitle, description, images: images.map((i) => i.url) },
@@ -65,7 +66,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     description: p.description, category: p.category.name, url: `https://${SITE.domain}/product/${p.slug}`,
     ...(p.imageUrl ? { image: [p.imageUrl.startsWith("http") ? p.imageUrl : `https://${SITE.domain}${p.imageUrl}`] } : {}),
     ...(fits.length ? { isAccessoryOrSparePartFor: fits.slice(0, 10).map((name) => ({ "@type": "Product", name })) } : {}),
-    offers: { "@type": "Offer", url: `https://${SITE.domain}/product/${p.slug}`, itemCondition: "https://schema.org/NewCondition", priceCurrency: "BDT", price, availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/BackOrder", seller: { "@type": "Organization", name: "MotoPro" } },
+    offers: { "@type": "Offer", url: `https://${SITE.domain}/product/${p.slug}`, itemCondition: "https://schema.org/NewCondition", priceCurrency: "BDT", price, availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/BackOrder", seller: { "@type": "Organization", name: "MotoPro" },
+      // Delivery charges (same as checkout) and the 7-day exchange from the /return-policy page, for Google's product results.
+      shippingDetails: [["Dhaka", DELIVERY.INSIDE_DHAKA], ["", DELIVERY.OUTSIDE_DHAKA]].map(([region, fee]) => ({
+        "@type": "OfferShippingDetails",
+        shippingRate: { "@type": "MonetaryAmount", value: price >= FREE_DELIVERY_OVER ? 0 : fee, currency: "BDT" },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD", ...(region ? { addressRegion: region } : {}) },
+      })),
+      hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "BD", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7, returnMethod: ["https://schema.org/ReturnByMail", "https://schema.org/ReturnInStore"], merchantReturnLink: `https://${SITE.domain}/return-policy` },
+    },
   };
   return (
     <>

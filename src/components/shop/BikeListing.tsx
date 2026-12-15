@@ -7,7 +7,7 @@ import { Breadcrumb, PageTitle } from "@/components/shop/bits";
 import { ShopPager } from "@/components/shop/ShopPager";
 import { one } from "@/lib/flash";
 import { getSite, shareImage } from "@/lib/cms";
-import { clip } from "@/lib/seo";
+import { clip, fitTitle } from "@/lib/seo";
 import { catHref } from "@/lib/links";
 import { BIKE_MODELS, MIN_COMBO, MIN_PARTS, bikeBySlug, bikeWhere, shortVersion, versionsOf } from "@/lib/bikes";
 import { bikeCounts } from "@/lib/bikeCounts";
@@ -32,12 +32,12 @@ export async function bikeMetadata(slug: string, catSlug: string | undefined, sp
   const [site, count] = await Promise.all([getSite(), db.product.count({ where })]);
   const title = c ? `${m.name} ${c.name.toLowerCase()} price in Bangladesh` : `${m.name} parts price in Bangladesh`;
   const description = c
-    ? clip(`${count} ${c.name.toLowerCase()} for the ${m.name}, with prices in Bangladesh. Check the fit on each part and buy online at ${site.name}, delivery all over BD.`, 160)
+    ? clip(`${m.name} ${c.name.toLowerCase()}: ${count} items with prices in Bangladesh. Check the fit on each part and buy online at ${site.name}, delivery all over BD.`, 160)
     : clip(`${count}+ parts for the ${m.name}: engine, brake, body, electrical and more, with prices in Bangladesh. Buy online at ${site.name}, delivery all over BD.`, 160);
   const canonical = bikePath(m.slug, c?.slug);
   const filtered = Boolean(one(sp.v) || one(sp.page)) || (c !== null && count < MIN_COMBO);
   return {
-    title, description, alternates: { canonical },
+    title: fitTitle(title, site.name), description, alternates: { canonical },
     ...(filtered ? { robots: { index: false, follow: true } } : {}), // narrowed or thin views point Google at the main page
     openGraph: { title: `${title} | ${site.name}`, description, url: canonical, images: [shareImage(site)] },
     twitter: { card: "summary_large_image", title: `${title} | ${site.name}`, description, images: [shareImage(site)] },
