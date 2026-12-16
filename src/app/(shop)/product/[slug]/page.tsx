@@ -68,17 +68,23 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     ...(fits.length ? { isAccessoryOrSparePartFor: fits.slice(0, 10).map((name) => ({ "@type": "Product", name })) } : {}),
     offers: { "@type": "Offer", url: `https://${SITE.domain}/product/${p.slug}`, itemCondition: "https://schema.org/NewCondition", priceCurrency: "BDT", price, availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/BackOrder", seller: { "@type": "Organization", name: "MotoPro" },
       // Delivery charges (same as checkout) and the 7-day exchange from the /return-policy page, for Google's product results.
-      shippingDetails: [["Dhaka", DELIVERY.INSIDE_DHAKA], ["", DELIVERY.OUTSIDE_DHAKA]].map(([region, fee]) => ({
+      // Delivery days: Dhaka 1–3, rest of Bangladesh 3–5 (up to a day to pack, then the courier).
+      shippingDetails: ([["Dhaka", DELIVERY.INSIDE_DHAKA, 1, 2], ["", DELIVERY.OUTSIDE_DHAKA, 3, 4]] as const).map(([region, fee, tMin, tMax]) => ({
         "@type": "OfferShippingDetails",
         shippingRate: { "@type": "MonetaryAmount", value: price >= FREE_DELIVERY_OVER ? 0 : fee, currency: "BDT" },
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD", ...(region ? { addressRegion: region } : {}) },
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
+          transitTime: { "@type": "QuantitativeValue", minValue: tMin, maxValue: tMax, unitCode: "DAY" },
+        },
       })),
-      hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "BD", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7, returnMethod: ["https://schema.org/ReturnByMail", "https://schema.org/ReturnInStore"], merchantReturnLink: `https://${SITE.domain}/return-policy` },
+      hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "BD", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 7, returnMethod: ["https://schema.org/ReturnByMail", "https://schema.org/ReturnInStore"], returnFees: "https://schema.org/ReturnFeesCustomerResponsibility", refundType: "https://schema.org/ExchangeRefund", merchantReturnLink: `https://${SITE.domain}/return-policy` },
     },
   };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }} />
+      {p.imageUrl && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(jsonLd) }} />}
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: p.category.name, href: catHref(p.category.slug) }, { label: p.name }]} />
       <section className="mx-auto grid max-w-6xl gap-10 px-4 pb-12 pt-4 md:grid-cols-[2fr_3fr]">
         <div>
