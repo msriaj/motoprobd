@@ -77,7 +77,7 @@ export default async function Statements({ searchParams }: { searchParams: SP })
           <thead><tr><th>Code</th><th>Account</th><th className="text-right">Debit</th><th className="text-right">Credit</th></tr></thead>
           <tbody>
             {tbRows.map((a) => { const n = a.debit - a.credit; return (
-              <tr key={a.id}><td className="text-xs text-zinc-500">{a.code}</td><td><Link href={`/admin/accounts/${a.id}`} className="hover:underline">{a.name}</Link></td>
+              <tr key={a.id} className="rowlink"><td className="text-xs text-zinc-500">{a.code}</td><td><Link href={`/admin/accounts/${a.id}`} className="rowlink-main hover:underline">{a.name}</Link></td>
                 <td className="text-right">{n > 0 ? taka(n) : ""}</td><td className="text-right">{n < 0 ? taka(-n) : ""}</td></tr>
             ); })}
             <tr className="border-t border-zinc-300 font-semibold"><td /><td>Total</td><td className="text-right">{taka(tbDr)}</td><td className="text-right">{taka(tbCr)}</td></tr>

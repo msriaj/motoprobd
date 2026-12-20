@@ -45,22 +45,22 @@ export default async function Products({ searchParams }: { searchParams: SP }) {
       </form>
       {items.length ? (
         <div className="card overflow-x-auto p-0">
-          <table className="tbl"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th className="text-right">Cost</th><th className="text-right">Price</th><th className="text-right">Margin</th><th className="text-right">Stock</th></tr></thead>
+          <table className="tbl tbl-stack"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th className="text-right">Cost</th><th className="text-right">Price</th><th className="text-right">Margin</th><th className="text-right">Stock</th></tr></thead>
             <tbody>{items.map((p) => {
               const margin = toNum(p.salePrice) ? ((toNum(p.salePrice) - toNum(p.costPrice)) / toNum(p.salePrice)) * 100 : 0;
               return (
-                <tr key={p.id}>
+                <tr key={p.id} className="rowlink">
                   <td><div className="flex items-center gap-3">
                     {p.imageUrl
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={p.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg border border-zinc-200 bg-white object-contain" />
                       : <span className="h-10 w-10 shrink-0 rounded-lg border border-zinc-200 bg-zinc-50" />}
-                    <div><Link href={`/admin/products/${p.id}`} className="font-medium text-zinc-900 underline-offset-2 hover:underline">{p.name}</Link>
+                    <div><Link href={`/admin/products/${p.id}`} className="rowlink-main font-medium text-zinc-900 underline-offset-2 hover:underline">{p.name}</Link>
                     <div className="text-xs text-zinc-500">{p.brand} · {p.sizes ? `Sizes ${p.sizes}` : p.compatibleBikes}</div>{!p.isActive && <span className="text-xs text-zinc-400">inactive</span>}</div></div></td>
-                  <td className="font-mono text-xs">{p.sku}</td><td>{p.category.name}</td>
-                  <td className="text-right">{taka(p.costPrice)}</td><td className="text-right font-medium">{taka(p.salePrice)}</td>
-                  <td className="text-right text-xs">{margin.toFixed(0)}%</td>
-                  <td className="text-right"><span className={p.stock === 0 ? "font-bold text-red-600" : p.stock <= p.reorderLevel ? "font-semibold text-amber-600" : "font-semibold"}>{p.stock}</span></td>
+                  <td className="whitespace-nowrap font-mono text-xs">{p.sku}</td><td className="st-hide">{p.category.name}</td>
+                  <td className="text-right" data-l="Cost">{taka(p.costPrice)}</td><td className="st-r text-right font-medium">{taka(p.salePrice)}</td>
+                  <td className="text-right text-xs" data-l="Margin">{margin.toFixed(0)}%</td>
+                  <td className="text-right" data-l="Stock"><span className={p.stock === 0 ? "font-bold text-red-600" : p.stock <= p.reorderLevel ? "font-semibold text-amber-600" : "font-semibold"}>{p.stock}</span></td>
                 </tr>);
             })}</tbody></table>
         </div>

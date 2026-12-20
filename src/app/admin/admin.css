@@ -18,4 +18,21 @@
 .tbl td { @apply border-b border-zinc-100 px-4 py-3 align-middle text-zinc-700; }
 .tbl tbody tr:last-child td { @apply border-b-0; }
 .tbl tbody tr:hover td { @apply bg-zinc-50/60; }
+/* Whole row opens a page: .rowlink on <tr>, .rowlink-main on its main link. Other controls stay clickable. */
+.tbl tr.rowlink { @apply relative cursor-pointer; }
+.tbl tr.rowlink .rowlink-main::after { content: ""; @apply absolute inset-0; }
+.tbl tr.rowlink :is(a, button, input, select, textarea, label):not(.rowlink-main) { @apply relative z-[1]; }
+/* Phones: .tbl-stack rows become cards. First cell = title line, .st-r = top-right value, .st-hide = hidden, data-l="…" = small label. */
+@media (width < 48rem) {
+  .tbl-stack thead { @apply hidden; }
+  .tbl-stack, .tbl-stack tbody { @apply block; }
+  .tbl-stack tbody tr { @apply relative flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-zinc-100 px-4 py-3; }
+  .tbl-stack tbody tr:last-child { @apply border-b-0; }
+  .tbl-stack td { @apply border-0 p-0 text-left text-xs; }
+  .tbl-stack td:first-child { @apply basis-full pr-28 text-sm; }
+  .tbl-stack td.st-r { @apply absolute right-4 top-3 text-right text-sm; }
+  .tbl-stack td.st-hide, .tbl-stack td:empty { @apply hidden; }
+  .tbl-stack td[data-l]::before { content: attr(data-l) " "; @apply text-zinc-400; }
+  .tbl-stack tbody tr:hover td { @apply bg-transparent; }
+}
 }

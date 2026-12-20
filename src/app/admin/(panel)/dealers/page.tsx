@@ -56,17 +56,17 @@ export default async function Dealers({ searchParams }: { searchParams: SP }) {
         <button className="btn-dark">Filter</button>
       </form>
       {!list.length ? <Empty>No dealers{q || show || tier ? " match" : " yet"}.</Empty> : (
-        <div className="card overflow-x-auto p-0"><table className="tbl"><thead><tr><th>Shop / dealer</th><th>Phone</th><th>Tier</th><th className="text-right">Credit limit</th><th className="text-right">Owes</th><th className="text-right">Can still take</th></tr></thead><tbody>
+        <div className="card overflow-x-auto p-0"><table className="tbl tbl-stack"><thead><tr><th>Shop / dealer</th><th>Phone</th><th>Tier</th><th className="text-right">Credit limit</th><th className="text-right">Owes</th><th className="text-right">Can still take</th></tr></thead><tbody>
           {list.map((c) => {
             const due = toNum(c.balanceDue), limit = toNum(c.creditLimit), left = limit - due;
             return (
-              <tr key={c.id}>
-                <td><Link href={`/admin/dealers/${c.id}`} className="font-medium text-zinc-900 underline-offset-2 hover:underline">{c.shopName || c.name}</Link>{c.shopName && <div className="text-xs text-zinc-500">{c.name}</div>}</td>
+              <tr key={c.id} className="rowlink">
+                <td><Link href={`/admin/dealers/${c.id}`} className="rowlink-main font-medium text-zinc-900 underline-offset-2 hover:underline">{c.shopName || c.name}</Link>{c.shopName && <div className="text-xs text-zinc-500">{c.name}</div>}</td>
                 <td><a href={`tel:${c.phone}`} className="text-zinc-700">{c.phone}</a></td>
                 <td className="text-xs">{c.tier ? `${c.tier.name} · ${toNum(c.tier.discountPct)}%` : <span className="text-red-600">No tier</span>}</td>
-                <td className="text-right">{limit ? taka(limit) : <span className="text-xs text-zinc-500">No credit</span>}</td>
-                <td className={`text-right font-semibold ${due > limit && due > 0 ? "text-red-600" : due > 0 ? "text-zinc-900" : due < 0 ? "text-emerald-700" : "text-zinc-400"}`}>{due < 0 ? `Advance ${taka(-due)}` : taka(due)}</td>
-                <td className={`text-right ${left < 0 ? "text-red-600" : ""}`}>{limit ? taka(left) : "—"}</td>
+                <td className="text-right" data-l="Limit">{limit ? taka(limit) : <span className="text-xs text-zinc-500">No credit</span>}</td>
+                <td className={`st-r text-right font-semibold ${due > limit && due > 0 ? "text-red-600" : due > 0 ? "text-zinc-900" : due < 0 ? "text-emerald-700" : "text-zinc-400"}`}>{due < 0 ? `Advance ${taka(-due)}` : taka(due)}</td>
+                <td data-l="Can take" className={`text-right ${left < 0 ? "text-red-600" : ""}`}>{limit ? taka(left) : "—"}</td>
               </tr>
             );
           })}

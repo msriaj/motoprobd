@@ -142,17 +142,17 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
             <div className="flex gap-2"><Link href="/admin/pos" className="btn-ghost py-1.5"><Plus size={15} /> New Sale</Link><Link href="/admin/sales" className="btn py-1.5"><Receipt size={15} /> All Invoices</Link></div>
           </div>
           <div className="overflow-x-auto">
-            <table className="tbl">
+            <table className="tbl tbl-stack">
               <thead><tr><th>Customer</th><th>Channel</th><th>Payment</th><th>Date</th><th className="text-right">Amount</th></tr></thead>
               <tbody>
                 {recent.map((s) => (
-                  <tr key={s.id}>
+                  <tr key={s.id} className="rowlink">
                     <td><div className="flex items-center gap-3"><Avatar name={s.customerName} />
-                      <div><div className="text-xs text-zinc-500">{s.customerName}</div><Link href={`/admin/sales/${s.id}`} className="font-semibold text-zinc-900 hover:underline">#{s.invoiceNo}</Link></div></div></td>
+                      <div><div className="text-xs text-zinc-500">{s.customerName}</div><Link href={`/admin/sales/${s.id}`} className="rowlink-main font-semibold text-zinc-900 hover:underline">#{s.invoiceNo}</Link></div></div></td>
                     <td><Badge v={s.channel} /></td>
                     <td className="text-xs">{s.paymentMethod}</td>
                     <td className="whitespace-nowrap text-xs">{dt(s.createdAt)}</td>
-                    <td className="text-right font-semibold text-zinc-900">{taka(s.total)}</td>
+                    <td className="st-r text-right font-semibold text-zinc-900">{taka(s.total)}</td>
                   </tr>
                 ))}
                 {!recent.length && <tr><td colSpan={5} className="py-8 text-center text-zinc-500">No sales yet.</td></tr>}

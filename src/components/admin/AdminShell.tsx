@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, ScanBarcode, ShoppingCart, Receipt, Package, FolderTree, Truck, Factory, Users, Wallet, Landmark, Globe, GalleryHorizontal, LayoutTemplate, FileText,
-  ChartColumn, UserCog, Store, Bell, Menu, LogOut, Plus, Search, X, BadgeCheck, type LucideIcon,
+  ChartColumn, UserCog, Store, Bell, Menu, LogOut, Plus, Search, X, BadgeCheck, Mail, type LucideIcon,
 } from "lucide-react";
 
 type Role = "ADMIN" | "MANAGER" | "CASHIER";
@@ -41,7 +41,7 @@ const SECTIONS: { title?: string; items: Item[] }[] = [
     { href: "/admin/website/home", label: "Home sections", icon: LayoutTemplate, roles: M },
     { href: "/admin/website/pages", label: "Pages", icon: FileText, roles: M },
   ] },
-  { title: "Settings", items: [{ href: "/admin/users", label: "Users & Roles", icon: UserCog, roles: ["ADMIN"] }] },
+  { title: "Settings", items: [{ href: "/admin/users", label: "Users & Roles", icon: UserCog, roles: ["ADMIN"] }, { href: "/admin/settings/email", label: "Email", icon: Mail, roles: ["ADMIN"] }] },
 ];
 
 const ROLE_LABEL: Record<Role, string> = { ADMIN: "Administrator", MANAGER: "Showroom Manager", CASHIER: "Cashier" };

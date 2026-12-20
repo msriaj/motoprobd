@@ -20,16 +20,16 @@ export default async function Pages({ searchParams }: { searchParams: SP }) {
       <WebsiteTabs active="/admin/website/pages" />
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       <div className="card overflow-x-auto p-0">
-        <table className="tbl">
+        <table className="tbl tbl-stack">
           <thead><tr><th>Title</th><th>Address</th><th>Status</th><th>Footer</th><th>SEO</th><th>Updated</th></tr></thead>
           <tbody>
             {list.map((p) => (
-              <tr key={p.id}>
-                <td><Link href={`/admin/website/pages/${p.id}`} className="font-medium hover:underline">{p.title}</Link></td>
+              <tr key={p.id} className="rowlink">
+                <td><Link href={`/admin/website/pages/${p.id}`} className="rowlink-main font-medium hover:underline">{p.title}</Link></td>
                 <td className="text-xs text-zinc-500">/{p.isGuide ? "guides/" : ""}{p.slug}</td>
                 <td>{p.published ? <span className="text-emerald-700">Published</span> : <span className="text-amber-700">Draft</span>}</td>
-                <td className="text-xs">{p.showInFooter ? "Yes" : "—"}</td>
-                <td className="text-xs">{p.metaDescription ? "Done" : <span className="text-amber-700">Missing description</span>}</td>
+                <td className="text-xs" data-l="Footer">{p.showInFooter ? "Yes" : "—"}</td>
+                <td className="text-xs" data-l="SEO">{p.metaDescription ? "Done" : <span className="text-amber-700">Missing description</span>}</td>
                 <td className="text-xs text-zinc-500">{dateOnly(p.updatedAt)}</td>
               </tr>
             ))}

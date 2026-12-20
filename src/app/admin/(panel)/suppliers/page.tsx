@@ -22,10 +22,10 @@ export default async function Suppliers({ searchParams }: { searchParams: SP }) 
         <input className="input" name="address" placeholder="Address" />
         <button className="btn"><Plus size={16} /> Add supplier</button>
       </form>
-      <div className="card overflow-x-auto p-0"><table className="tbl"><thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>Purchases</th><th className="text-right">Due</th></tr></thead><tbody>
+      <div className="card overflow-x-auto p-0"><table className="tbl tbl-stack"><thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>Purchases</th><th className="text-right">Due</th></tr></thead><tbody>
         {list.map((s) => (
-          <tr key={s.id}><td><Link className="font-medium text-zinc-900 underline-offset-2 hover:underline" href={`/admin/suppliers/${s.id}`}>{s.name}</Link></td><td>{s.phone}</td><td className="text-xs">{s.address}</td>
-            <td>{s._count.purchases}</td><td className={`text-right font-semibold ${Number(s.balanceDue) > 0 ? "text-red-600" : ""}`}>{taka(s.balanceDue)}</td></tr>
+          <tr key={s.id} className="rowlink"><td><Link className="rowlink-main font-medium text-zinc-900 underline-offset-2 hover:underline" href={`/admin/suppliers/${s.id}`}>{s.name}</Link></td><td>{s.phone}</td><td className="text-xs">{s.address}</td>
+            <td data-l="Purchases">{s._count.purchases}</td><td className={`st-r text-right font-semibold ${Number(s.balanceDue) > 0 ? "text-red-600" : ""}`}>{taka(s.balanceDue)}</td></tr>
         ))}
       </tbody></table></div>
     </>

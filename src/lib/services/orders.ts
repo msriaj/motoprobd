@@ -8,6 +8,7 @@ import { nextNumber } from "./numbering";
 import { returnWholeSale, REFUND_METHODS } from "./returns";
 import { post, postSale, methodAccount, acct } from "./ledger";
 import { createExpense } from "./expenses";
+import { notifyOrder } from "@/lib/mail";
 
 export const DELIVERY = { INSIDE_DHAKA: 70, OUTSIDE_DHAKA: 130, PICKUP: 0 } as const;
 export const AREA_LABEL: Record<string, string> = { INSIDE_DHAKA: "Inside Dhaka", OUTSIDE_DHAKA: "Outside Dhaka", PICKUP: "Showroom pickup" };
@@ -34,6 +35,13 @@ export type CheckoutInput = z.input<typeof checkoutSchema>;
 
 /** Creates a PENDING order. Stock is only deducted when the order is confirmed/paid. */
 export async function placeOrder(input: CheckoutInput) {
+  const order = await createOrder(input);
+  // online payments notify staff once paid (markOrderPaid), so abandoned payments don't send mail
+  if (order.paymentMethod === "COD") void notifyOrder("NEW", order.id);
+  return order;
+}
+
+async function createOrder(input: CheckoutInput) {
   const data = checkoutSchema.parse(input);
   return db.$transaction(async (tx) => {
     const ids = [...new Set(data.items.map((i) => i.productId))];
@@ -125,6 +133,12 @@ export function needsManager(from: OrderStatus, to: OrderStatus, paid: boolean) 
 export type StatusOpts = { refundMethod?: string; courierLoss?: number; reason?: string };
 
 export async function setOrderStatus(orderId: string, to: OrderStatus, userId: string, opts: StatusOpts = {}) {
+  const order = await moveOrder(orderId, to, userId, opts);
+  if (to === "CONFIRMED" || to === "SHIPPED" || to === "DELIVERED" || to === "CANCELLED") void notifyOrder(to, orderId);
+  return order;
+}
+
+async function moveOrder(orderId: string, to: OrderStatus, userId: string, opts: StatusOpts) {
   return db.$transaction(async (tx) => {
     const o = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
     if (!FLOW[o.status].includes(to)) throw new Error(`Cannot move order from ${o.status} to ${to}`);
@@ -157,19 +171,23 @@ export async function markOrderPaid(tranId: string, valId: string, amount: numbe
   if (!o) throw new Error("Order not found");
   if (Math.abs(toNum(o.total) - amount) > 0.01) throw new Error("Paid amount does not match order total");
   // Step 1: record the payment on its own, so money received is never lost (Dr SSLCommerz / Cr Customer advances).
-  await db.$transaction(async (tx) => {
+  const firstPayment = await db.$transaction(async (tx) => {
     const r = await tx.order.updateMany({ where: { id: o.id, paymentStatus: { not: "PAID" } }, data: { paymentStatus: "PAID", valId } });
     if (r.count === 1) await post(tx, { source: "ORDER_PAYMENT", refId: o.id, memo: `${o.orderNo} paid online (${valId})`,
       lines: [{ account: "SSL_CLEAR", debit: toNum(o.total) }, { account: "ADVANCE", credit: toNum(o.total) }] });
+    return r.count === 1;
   });
+  if (firstPayment) void notifyOrder("NEW", o.id);
   // Step 2: auto-confirm. If stock ran out meanwhile, it stays PENDING + PAID for staff to handle.
   try {
-    await db.$transaction(async (tx) => {
+    const confirmed = await db.$transaction(async (tx) => {
       const cur = await tx.order.findUniqueOrThrow({ where: { id: o.id } });
-      if (cur.status !== "PENDING") return;
+      if (cur.status !== "PENDING") return false;
       await bookSale(tx, o.id, null);
       await tx.order.update({ where: { id: o.id }, data: { status: "CONFIRMED" } });
+      return true;
     });
+    if (confirmed) void notifyOrder("CONFIRMED", o.id);
   } catch (e) {
     console.error(`Order ${o.orderNo} paid but could not auto-confirm:`, e);
   }

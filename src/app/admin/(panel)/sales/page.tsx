@@ -39,10 +39,10 @@ export default async function Sales({ searchParams }: { searchParams: SP }) {
         <button className="btn-dark">Filter</button>
       </form>
       {sales.length ? (
-        <div className="card overflow-x-auto p-0"><table className="tbl"><thead><tr><th>Invoice</th><th>Date</th><th>Channel</th><th>Customer</th><th>Payment</th><th>By</th><th className="text-right">Total</th></tr></thead><tbody>
+        <div className="card overflow-x-auto p-0"><table className="tbl tbl-stack"><thead><tr><th>Invoice</th><th>Date</th><th>Channel</th><th>Customer</th><th>Payment</th><th>By</th><th className="text-right">Total</th></tr></thead><tbody>
           {sales.map((s) => (
-            <tr key={s.id}><td><Link className="font-medium text-zinc-900 underline-offset-2 hover:underline" href={`/admin/sales/${s.id}`}>{s.invoiceNo}</Link>{s.kind === "RETURN" && <span className="ml-1.5 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">Return</span>}</td><td>{dt(s.createdAt)}</td><td><Badge v={s.channel} /></td>
-              <td>{s.customerName}</td><td>{s.paymentMethod}</td><td className="text-xs">{s.cashier?.name ?? "—"}</td><td className={`text-right font-semibold ${s.kind === "RETURN" ? "text-rose-700" : ""}`}>{taka(s.total)}</td></tr>
+            <tr key={s.id} className="rowlink"><td><Link className="rowlink-main font-medium text-zinc-900 underline-offset-2 hover:underline" href={`/admin/sales/${s.id}`}>{s.invoiceNo}</Link>{s.kind === "RETURN" && <span className="ml-1.5 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">Return</span>}</td><td>{dt(s.createdAt)}</td><td><Badge v={s.channel} /></td>
+              <td>{s.customerName}</td><td>{s.paymentMethod}</td><td className="text-xs" data-l="By">{s.cashier?.name ?? "—"}</td><td className={`st-r text-right font-semibold ${s.kind === "RETURN" ? "text-rose-700" : ""}`}>{taka(s.total)}</td></tr>
           ))}
         </tbody></table></div>
       ) : <Empty>No sales in this period.</Empty>}
