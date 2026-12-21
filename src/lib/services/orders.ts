@@ -9,6 +9,8 @@ import { returnWholeSale, REFUND_METHODS } from "./returns";
 import { post, postSale, methodAccount, acct } from "./ledger";
 import { createExpense } from "./expenses";
 import { notifyOrder } from "@/lib/mail";
+import { DISTRICTS, areaForDistrict } from "@/lib/districts";
+import THANAS from "@/lib/thanas.json";
 
 export const DELIVERY = { INSIDE_DHAKA: 70, OUTSIDE_DHAKA: 130, PICKUP: 0 } as const;
 export const AREA_LABEL: Record<string, string> = { INSIDE_DHAKA: "Inside Dhaka", OUTSIDE_DHAKA: "Outside Dhaka", PICKUP: "Showroom pickup" };
@@ -26,7 +28,10 @@ export const checkoutSchema = z.object({
   phone: z.string().trim().regex(/^01\d{9}$/, "Phone must be 11 digits starting with 01"),
   email: z.string().trim().email("Invalid email").optional().or(z.literal("")),
   address: z.string().trim().max(300).optional().default(""),
-  area: z.enum(["INSIDE_DHAKA", "OUTSIDE_DHAKA", "PICKUP"]),
+  // HOME = delivery; the server works out Inside/Outside Dhaka from the district (older clients may still send an area)
+  area: z.enum(["HOME", "INSIDE_DHAKA", "OUTSIDE_DHAKA", "PICKUP"]),
+  district: z.string().trim().max(40).optional().default(""),
+  thana: z.string().trim().max(80).optional().default(""),
   note: z.string().trim().max(300).optional().default(""),
   paymentMethod: z.enum(["COD", "SSLCOMMERZ"]),
   items: z.array(z.object({ productId: z.string().min(1), qty: z.number().int().positive().max(50), size: z.string().trim().max(10).optional() })).min(1, "Cart is empty").max(50, "Too many different items in one order"),
@@ -50,7 +55,14 @@ async function createOrder(input: CheckoutInput) {
     const byId = new Map(products.map((p) => [p.id, p]));
     const wanted = new Map<string, number>();
     for (const i of data.items) wanted.set(i.productId, (wanted.get(i.productId) ?? 0) + i.qty);
-    if (data.area !== "PICKUP" && data.address.length < 5) throw new Error("Enter your full address");
+    const pickup = data.area === "PICKUP";
+    if (!pickup) {
+      if (!DISTRICTS.includes(data.district)) throw new Error("Choose your district");
+      if (!((THANAS as unknown as Record<string, string[]>)[data.district] ?? []).includes(data.thana)) throw new Error("Choose your area / thana");
+      if (data.address.length < 5) throw new Error("Enter your full address");
+    }
+    const area = pickup ? "PICKUP" : areaForDistrict(data.district);
+    const address = pickup ? data.address || "Pickup from showroom" : [data.address, data.thana, data.district].join(", ");
     const requested: string[] = [];
     for (const [id, qty] of wanted) {
       const p = byId.get(id)!;
@@ -68,20 +80,20 @@ async function createOrder(input: CheckoutInput) {
       return { productId: p.id, name: i.size ? `${p.name} (Size ${i.size})` : p.name, qty: i.qty, price: toNum(p.salePrice) };
     });
     const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
-    const delivery = deliveryCharge(data.area, subtotal);
+    const delivery = deliveryCharge(area, subtotal);
 
     // Anyone can type any phone number at checkout, so never overwrite a saved customer's details;
     // the order itself keeps the name/address typed for this delivery.
     const customer = await tx.customer.upsert({
       where: { phone: data.phone },
       update: {},
-      create: { phone: data.phone, name: data.name, address: data.address, email: data.email || null },
+      create: { phone: data.phone, name: data.name, address: pickup ? "" : address, email: data.email || null },
     });
     const orderNo = await nextNumber(tx, "ORD");
     return tx.order.create({
       data: {
         orderNo, customerId: customer.id, name: data.name, phone: data.phone, email: data.email || null,
-        address: data.area === "PICKUP" ? data.address || "Pickup from showroom" : data.address, area: data.area,
+        address, area,
         // staff see which parts must be sourced before they can confirm the order
         note: [requested.length ? `ON REQUEST (source first): ${requested.join("; ")}` : "", data.note ?? ""].filter(Boolean).join(" | ").slice(0, 1000),
         subtotal, deliveryCharge: delivery, total: subtotal + delivery,
