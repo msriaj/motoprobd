@@ -34,8 +34,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <div className="bg-[#f4f4f4] p-6">
         <div className="flex items-start justify-between">
           <div><h1 className="text-3xl font-light">Order {o.orderNo}</h1><p className="text-sm text-zinc-500">{dt(o.createdAt)}</p></div>
-          <div className="space-x-1 text-right"><OrderStatusPill v={o.status} /><OrderStatusPill v={o.paymentStatus} /></div>
+          <div className="space-x-1 text-right"><OrderStatusPill v={o.status} />{(o.status !== "CANCELLED" || o.paymentStatus === "PAID" || o.paymentStatus === "REFUNDED") && <OrderStatusPill v={o.paymentStatus} />}</div>
         </div>
+        {o.status === "CANCELLED" && <p className="my-6 rounded bg-white p-3 text-sm"><b>This order was cancelled.</b>{o.cancelReason && <> Reason: {o.cancelReason}</>}</p>}
         {o.status !== "CANCELLED" && (
           <ol className="my-6 grid grid-cols-4 gap-1 text-center text-xs">
             {STEPS.map((s, i) => <li key={s} className={`rounded py-2 ${i <= step ? "bg-red-600 text-white" : "bg-white text-zinc-500"}`}>{s}</li>)}

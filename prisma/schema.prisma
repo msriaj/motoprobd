@@ -319,6 +319,7 @@ model Order {
   paymentMethod  PaymentMethod
   paymentStatus  PaymentStatus @default(UNPAID)
   status         OrderStatus   @default(PENDING)
+  cancelReason   String        @default("") // shown to the customer
   refundAmount   Decimal?      @db.Decimal(12, 2)
   refundMethod   String?
   refundedAt     DateTime?

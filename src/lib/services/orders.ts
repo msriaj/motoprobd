@@ -142,11 +142,11 @@ export function needsManager(from: OrderStatus, to: OrderStatus, paid: boolean) 
   return to === "RETURNED" || (to === "CANCELLED" && (from !== "PENDING" || paid));
 }
 
-export type StatusOpts = { refundMethod?: string; courierLoss?: number; reason?: string };
+export type StatusOpts = { refundMethod?: string; courierLoss?: number; reason?: string; notifyCustomer?: boolean };
 
 export async function setOrderStatus(orderId: string, to: OrderStatus, userId: string, opts: StatusOpts = {}) {
   const order = await moveOrder(orderId, to, userId, opts);
-  if (to === "CONFIRMED" || to === "SHIPPED" || to === "DELIVERED" || to === "CANCELLED") void notifyOrder(to, orderId);
+  if (to === "CONFIRMED" || to === "SHIPPED" || to === "DELIVERED" || (to === "CANCELLED" && opts.notifyCustomer !== false)) void notifyOrder(to, orderId);
   return order;
 }
 
@@ -162,6 +162,7 @@ async function moveOrder(orderId: string, to: OrderStatus, userId: string, opts:
       if (paid && !REFUND_METHODS.includes(opts.refundMethod as (typeof REFUND_METHODS)[number]))
         throw new Error("This order was paid. Choose how the money was refunded.");
       const reason = (opts.reason?.trim() || (to === "RETURNED" ? "Parcel returned by courier" : "Order cancelled")).slice(0, 200);
+      if (to === "CANCELLED" && (opts.reason?.trim().length ?? 0) < 3) throw new Error("Choose why the order is cancelled");
       // Booked orders get a credit note (stock back, revenue reversed on today's date). The invoice is kept.
       if (o.saleId) await returnWholeSale(tx, o.saleId, { refundMethod: (paid ? opts.refundMethod : "COD") as "CASH", reason }, userId);
       if (paid && !o.saleId) // paid but never booked: the money sits in Customer advances — pay it back
@@ -173,7 +174,7 @@ async function moveOrder(orderId: string, to: OrderStatus, userId: string, opts:
         await createExpense(tx, { category: "Courier", amount: opts.courierLoss, note: `Returned parcel ${o.orderNo}`, paidFromId: await acct(tx, "COD_REC"), userId });
     }
     const paymentStatus = to === "DELIVERED" && o.paymentMethod === "COD" ? "PAID" : undefined;
-    return tx.order.update({ where: { id: orderId }, data: { status: to, ...(paymentStatus ? { paymentStatus } : {}), ...refund } });
+    return tx.order.update({ where: { id: orderId }, data: { status: to, ...(to === "CANCELLED" ? { cancelReason: opts.reason!.trim().slice(0, 300) } : {}), ...(paymentStatus ? { paymentStatus } : {}), ...refund } });
   });
 }
 

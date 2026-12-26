@@ -8,6 +8,8 @@ import { REFUND_METHODS } from "@/lib/services/returns";
 import { PageHeader, Badge, Flash } from "@/components/ui";
 import { type SP, one } from "@/lib/flash";
 import { changeOrderStatus } from "../actions";
+import { CANCEL_REASONS, OTHER_REASON } from "@/lib/cancel-reasons";
+import { getMail } from "@/lib/mail";
 
 import { CircleCheck, Truck, PackageCheck, CircleX, Phone, MapPin, Receipt, Printer, Undo2, type LucideIcon } from "lucide-react";
 
@@ -21,6 +23,8 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
   const o = await db.order.findUnique({ where: { id }, include: { items: { include: { product: { select: { stock: true, sku: true } } } }, sale: { include: { returns: true } } } });
   if (!o) notFound();
   const action = changeOrderStatus.bind(null, o.id);
+  const mail = nextStatuses(o.status).includes("CANCELLED") ? await getMail() : null;
+  const mailOn = !!mail?.enabled && mail.onCancelled;
   const unpaidOnline = o.paymentMethod === "SSLCOMMERZ" && o.paymentStatus !== "PAID";
   return (
     <>
@@ -65,7 +69,19 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
                     <p className="text-xs text-zinc-500">{o.saleId
                       ? "Stock goes back and a credit note reverses the invoice on today's date. The invoice itself is kept."
                       : "Nothing was booked yet, so no stock or invoice changes."}</p>
-                    <input className="input" name="reason" placeholder={s === "RETURNED" ? "Why (e.g. customer refused, wrong address)" : "Why is it cancelled?"} maxLength={200} />
+                    {s === "RETURNED" ? <input className="input" name="reason" placeholder="Why (e.g. customer refused, wrong address)" maxLength={200} /> : <>
+                      <div><label className="label" htmlFor="reasonPick">Reason</label>
+                        <select id="reasonPick" className="input" name="reasonPick" required defaultValue="">
+                          <option value="" disabled>Choose a reason</option>
+                          {CANCEL_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                          <option value={OTHER_REASON}>Other (write it below)</option>
+                        </select></div>
+                      <textarea className="input h-auto py-2" name="reason" rows={2} aria-label="Details" placeholder="Details (optional)" maxLength={200} />
+                      <p className="text-xs text-zinc-500">The customer can read the reason and details on their order page.</p>
+                      {!o.email ? <p className="text-xs text-amber-700">No email on this order. Call {o.phone} to tell the customer.</p>
+                        : !mailOn ? <p className="text-xs text-amber-700">Cancel emails are off, so call {o.phone}. Turn them on in Settings → Email.</p>
+                        : <label className="flex items-start gap-2"><input type="checkbox" name="notify" defaultChecked className="mt-0.5 h-4 w-4 accent-red-600" /><span className="min-w-0 break-words">Email the reason to {o.email}</span></label>}
+                    </>}
                     {paid && (
                       <div><label className="label">Customer paid {taka(o.total)} — refunded by</label>
                         <select className="input" name="refundMethod" required defaultValue="">
@@ -79,6 +95,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
                 </details>
               );
             })}
+            {o.cancelReason && <p className="rounded bg-zinc-50 p-2 text-sm"><span className="text-zinc-500">Cancelled because:</span> {o.cancelReason}</p>}
             {!nextStatuses(o.status).length && <p className="text-sm text-zinc-500">This order is closed.</p>}
             <Link className="btn-ghost w-full" href={`/admin/orders/${o.id}/slip?print=1`}><Printer size={16} /> Print packing slip</Link>
             {o.sale && <Link className="btn-ghost w-full" href={`/admin/sales/${o.sale.id}`}><Receipt size={16} /> Invoice {o.sale.invoiceNo}</Link>}

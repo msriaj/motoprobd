@@ -88,7 +88,8 @@ export function orderEmail(ev: OrderEvent, o: MailOrder, reviewUrl = MAIL_DEFAUL
       return { subject: `Order ${o.orderNo} delivered`, html: layout("Your order was delivered", hi + p(o.area === "PICKUP" ? "Thanks for picking up your order." : "Your order has been delivered. We hope everything fits well.") + info + itemsTable(o) + review) };
     }
     case "CANCELLED":
-      return { subject: `Order ${o.orderNo} cancelled`, html: layout("Your order was cancelled", hi + p(`Your order <b>${esc(o.orderNo)}</b> has been cancelled.`) + (o.refundAmount ? p(`Refund: <b>${tk(toNum(o.refundAmount))}</b>${o.refundMethod ? ` (${esc(o.refundMethod)})` : ""}.`) : "") + itemsTable(o)) };
+      return { subject: `Order ${o.orderNo} cancelled`, html: layout("Your order was cancelled", hi + p(`Your order <b>${esc(o.orderNo)}</b> has been cancelled.`)
+        + (o.cancelReason ? `<div style="margin:0 0 12px;padding:12px 14px;background:#f4f4f5;border-radius:8px;font-size:14px;line-height:1.5"><b>Reason:</b> ${esc(o.cancelReason)}</div>` : "") + (o.refundAmount ? p(`Refund: <b>${tk(toNum(o.refundAmount))}</b>${o.refundMethod ? ` (${esc(o.refundMethod)})` : ""}.`) : "") + itemsTable(o)) };
     case "NEW":
       return { subject: `New order ${o.orderNo} · ${tk(toNum(o.total))}`, html: layout(`New order ${o.orderNo}`,
         p(`<b>${esc(o.name)}</b> · ${esc(o.phone)}${o.email ? ` · ${esc(o.email)}` : ""}`) + p(`${esc(o.address)}<br>${esc(AREA[o.area] ?? o.area)} · ${esc(PAY[o.paymentMethod] ?? o.paymentMethod)} (${esc(o.paymentStatus)})`)

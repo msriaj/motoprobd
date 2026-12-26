@@ -16,9 +16,11 @@ import { profitAndLoss } from "@/lib/services/reports";
 import { toNum } from "@/lib/format";
 import { saveTier, saveDealer, receiveDealerPayment, dealerStatement } from "@/lib/services/dealers";
 import { dealerPrice } from "@/lib/wholesale";
+import THANAS from "@/lib/thanas.json";
 
 if (process.env.TEST_ERP !== "1" || process.env.NODE_ENV === "production") { console.log("Set TEST_ERP=1 (dev DB only)."); process.exit(0); }
 
+const KUSHTIA = THANAS.Kushtia[0];
 let fails = 0;
 const ok = (cond: boolean, msg: string) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) fails++; };
 const expectErr = async (p: Promise<unknown>, re: RegExp, msg: string) => {
@@ -61,7 +63,7 @@ async function main() {
   await expectErr(db.$transaction((tx) => createReturn(tx, sale.id, { lines: [{ key: `${p.id}|${p.name}`, qty: 2 }], refundMethod: "CASH", reason: "again", includeDelivery: false }, cashier.id)), /Only 1/, "can't return more than sold");
 
   // 4. Online COD order: confirm → cancel creates credit note incl. delivery, stock back, invoice kept
-  const o = await placeOrder({ name: "Test Buyer", phone: "01700000999", address: "Road 1, Uttara", area: "INSIDE_DHAKA", note: "", paymentMethod: "COD", items: [{ productId: p.id, qty: 3 }] } as never);
+  const o = await placeOrder({ name: "Test Buyer", phone: "01700000999", address: "Road 1, Uttara", area: "HOME", district: "Dhaka", thana: "Adabor", note: "", paymentMethod: "COD", items: [{ productId: p.id, qty: 3 }] } as never);
   await setOrderStatus(o.id, "CONFIRMED", admin.id);
   ok(await stock(p.id) === p.stock + 6, "confirming online order deducts 3");
   await setOrderStatus(o.id, "CANCELLED", admin.id, { reason: "customer changed mind" });
@@ -71,7 +73,7 @@ async function main() {
   ok(oc.paymentStatus === "UNPAID", "unpaid COD needs no refund");
 
   // 5. Shipped order can't be "cancelled"; it comes back as RETURNED with courier loss
-  const o2 = await placeOrder({ name: "Test Buyer", phone: "01700000999", address: "Road 1, Uttara", area: "OUTSIDE_DHAKA", note: "", paymentMethod: "COD", items: [{ productId: p.id, qty: 1 }] } as never);
+  const o2 = await placeOrder({ name: "Test Buyer", phone: "01700000999", address: "Road 1, Uttara", area: "HOME", district: "Kushtia", thana: KUSHTIA, note: "", paymentMethod: "COD", items: [{ productId: p.id, qty: 1 }] } as never);
   await setOrderStatus(o2.id, "CONFIRMED", admin.id); await setOrderStatus(o2.id, "SHIPPED", admin.id);
   await expectErr(setOrderStatus(o2.id, "CANCELLED", admin.id), /Cannot move/, "shipped order can't be cancelled");
   await setOrderStatus(o2.id, "RETURNED", admin.id, { courierLoss: 130 });
@@ -79,12 +81,12 @@ async function main() {
   ok(!!(await db.expense.findFirst({ where: { category: "Courier", amount: 130 } })), "courier loss booked as expense");
 
   // 6. Paid order: cancelling needs a refund method → REFUNDED
-  const o3 = await placeOrder({ name: "Test Buyer", phone: "01700000999", address: "Road 1, Uttara", area: "INSIDE_DHAKA", note: "", paymentMethod: "SSLCOMMERZ", items: [{ productId: p.id, qty: 1 }] } as never);
+  const o3 = await placeOrder({ name: "Test Buyer", phone: "01700000999", address: "Road 1, Uttara", area: "HOME", district: "Dhaka", thana: "Adabor", note: "", paymentMethod: "SSLCOMMERZ", items: [{ productId: p.id, qty: 1 }] } as never);
   const o3o = await db.order.findUniqueOrThrow({ where: { id: o3.id } });
   await markOrderPaid(o3o.tranId!, "VAL-TEST", toNum(o3o.total)); // what the SSLCommerz callback does: pay + auto-confirm
   ok((await db.order.findUniqueOrThrow({ where: { id: o3.id } })).status === "CONFIRMED", "paid online order auto-confirmed");
   await expectErr(setOrderStatus(o3.id, "CANCELLED", admin.id), /refunded/, "paid order cancel without refund refused");
-  await setOrderStatus(o3.id, "CANCELLED", admin.id, { refundMethod: "BKASH" });
+  await setOrderStatus(o3.id, "CANCELLED", admin.id, { refundMethod: "BKASH", reason: "part not available" });
   const o3b = await db.order.findUniqueOrThrow({ where: { id: o3.id } });
   ok(o3b.paymentStatus === "REFUNDED" && o3b.refundMethod === "BKASH" && toNum(o3b.refundAmount ?? 0) === toNum(o3b.total), "refund recorded (bKash, full amount)");
 

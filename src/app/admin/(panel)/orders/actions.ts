@@ -5,6 +5,7 @@ import { requireUser, MANAGERS } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { back, errMsg } from "@/lib/flash";
 import { setOrderStatus, needsManager } from "@/lib/services/orders";
+import { cancelReasonText } from "@/lib/cancel-reasons";
 
 const DONE: Partial<Record<OrderStatus, string>> = { CANCELLED: "cancelled", RETURNED: "marked returned — stock is back and a credit note was issued" };
 
@@ -20,7 +21,8 @@ export async function changeOrderStatus(id: string, fd: FormData) {
     await setOrderStatus(id, to, user.id, {
       refundMethod: String(fd.get("refundMethod") ?? "") || undefined,
       courierLoss: Number(fd.get("courierLoss")) || 0,
-      reason: String(fd.get("reason") ?? ""),
+      reason: to === "CANCELLED" ? cancelReasonText(String(fd.get("reasonPick") ?? ""), String(fd.get("reason") ?? "")) : String(fd.get("reason") ?? ""),
+      notifyCustomer: fd.get("notify") === "on",
     });
   } catch (e) { err = errMsg(e); }
   if (err) back(`/admin/orders/${id}`, { err });
